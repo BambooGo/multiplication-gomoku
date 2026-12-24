@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="用九九乘法接龍佔地的連線棋，二到四人同樂，也可以跟電腦玩。">
+  <title>九九乘法接龍五子棋</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="site-title">九九乘法接龍五子棋</h1>
+    <div class="top-actions">
+      <button type="button" id="btn-lang" class="plain">English</button>
+      <button type="button" id="btn-theme" class="plain">亮色</button>
+      <button type="button" id="btn-sound" class="plain">音效開</button>
+      <button type="button" id="btn-music" class="plain">音樂開</button>
+      <button type="button" id="btn-rule" class="plain" data-i18n="btn-rule">看規則</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="menu" class="menu">
+      <h2 data-i18n="menu-title">選一種玩法</h2>
+      <div class="menu-list">
+        <button type="button" class="mode" data-mode="pc-first" data-i18n="mode-pc-first">與電腦玩，電腦先</button>
+        <button type="button" class="mode" data-mode="you-first" data-i18n="mode-you-first">與電腦玩，你先下</button>
+        <button type="button" class="mode" data-mode="2" data-i18n="mode-2">兩人玩</button>
+        <button type="button" class="mode" data-mode="3" data-i18n="mode-3">三人玩</button>
+        <button type="button" class="mode" data-mode="4" data-i18n="mode-4">四人玩</button>
+      </div>
+      <fieldset class="level">
+        <legend data-i18n="mines-title">地雷</legend>
+        <label><input type="radio" name="mines" value="on" checked> <span data-i18n="mines-on">設地雷</span></label>
+        <label><input type="radio" name="mines" value="off"> <span data-i18n="mines-off">不設地雷</span></label>
+      </fieldset>
+      <fieldset class="level">
+        <legend data-i18n="level-title">電腦的程度</legend>
+        <label><input type="radio" name="level" value="easy"> <span data-i18n="level-easy">簡單</span></label>
+        <label><input type="radio" name="level" value="normal" checked> <span data-i18n="level-normal">普通</span></label>
+        <label><input type="radio" name="level" value="hard"> <span data-i18n="level-hard">困難</span></label>
+      </fieldset>
+    </section>
+
+    <section id="table" class="table" hidden>
+      <div class="side">
+        <p id="banner" class="banner" role="status" aria-live="polite"></p>
+
+        <div class="pad">
+          <button type="button" class="seat seat-n" id="seat-4" data-player="4"></button>
+          <button type="button" class="seat seat-w" id="seat-3" data-player="3"></button>
+          <div class="digits" id="digits"></div>
+          <button type="button" class="seat seat-e" id="seat-1" data-player="1"></button>
+          <button type="button" class="seat seat-s" id="seat-2" data-player="2"></button>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btn-undo" class="plain">悔棋</button>
+          <button type="button" id="btn-same" class="plain" data-i18n="btn-same">此局重玩</button>
+          <button type="button" id="btn-new" class="plain" data-i18n="btn-new">開創新局</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+        <div id="board" class="board"></div>
+        <p id="deck" class="deck" hidden></p>
+      </div>
+
+      <div class="info">
+        <p id="equation" class="equation"></p>
+        <div class="info-text">
+          <div id="guide" class="guide"></div>
+          <p id="hint" class="hint" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="rules" class="rules" aria-labelledby="step-title">
+    <button type="button" id="btn-lang-rules" class="plain ghost lang-in-rules">English</button>
+    <p id="step-count" class="step-count"></p>
+    <h2 id="step-title"></h2>
+    <div id="step-body" class="step-body"></div>
+    <p id="step-example" class="step-example"></p>
+    <div id="step-dots" class="step-dots" aria-hidden="true"></div>
+    <div class="step-actions">
+      <button type="button" id="btn-skip" class="plain ghost">跳過</button>
+      <button type="button" id="btn-prev" class="plain" data-i18n="btn-prev">上一步</button>
+      <button type="button" id="btn-next" class="plain strong">下一步</button>
+    </div>
+  </dialog>
+
+  <div id="flash" class="flash" aria-hidden="true"><span id="flash-text"></span></div>
+
+  <input type="color" id="color-pick" class="color-pick" aria-label="選玩家顏色" tabindex="-1">
+
+  <footer class="foot" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。</footer>
+
+  <script src="engine.js"></script>
+  <script src="ai.js"></script>
+  <script src="i18n.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
