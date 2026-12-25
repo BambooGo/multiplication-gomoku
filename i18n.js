@@ -47,7 +47,7 @@
       4: ['春夏秋冬', '男女老幼', '東南西北', '士農工商']
     },
     you: '你',
-    pc: '腦',
+    pc: '💻',
     tag: function (kind, label) { return '【' + label + '】'; },
 
     paletteTitle: function (who) { return who + '選木漆顏色'; },

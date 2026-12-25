@@ -205,6 +205,7 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
+    Sound.setSong(theme === 'light' ? 'day' : 'night');
   }
 
   function save(key, value) {
@@ -655,7 +656,8 @@
       }
       var alive = s.queue.indexOf(id) >= 0;
       setText(seat, nameOf(id));
-      seat.classList.toggle('wide', nameOf(id).length > 1);
+      seat.classList.toggle('wide', /^\w{2}/.test(nameOf(id)));
+      seat.classList.toggle('icon', id === game.pc && !/^\w/.test(T.pc));
       paint(seat, id);
       seat.classList.toggle('out', !alive);
       seat.classList.toggle('turn', id === current);
