@@ -49,6 +49,7 @@
     paletteTaken: function (who) { return ' ' + who; },
     paletteNames: ['霧藍', '石板藍', '湖水綠', '鼠尾草綠', '苔綠', '芥末黃', '陶土橘', '可可棕', '乾燥玫瑰', '酒紅', '梅紫', '藤紫'],
 
+    relay: function (who) { return '上家' + who + '出了'; },
     pcThinking: '電腦想一下',
     bannerFirst: function (who, mines) { return who + (mines ? '請按九宮格的數字開始設地雷' : '請按九宮格的數字開始接龍'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? '再按一次 ' + d + ' 就下在 ' + prod : '再按一次 ' + d + ' 確定起頭') + '。藍色虛線是下一位可以選的位置'; },
@@ -212,6 +213,7 @@
     paletteTaken: function (who) { return ' ' + who; },
     paletteNames: ['Mist blue', 'Slate blue', 'Lake teal', 'Sage', 'Moss', 'Mustard', 'Terracotta', 'Cocoa', 'Dried rose', 'Wine', 'Plum', 'Wisteria'],
 
+    relay: function (who) { return who + ' played'; },
     pcThinking: 'Computer is thinking',
     bannerFirst: function (who, mines) { return who + (mines ? ': tap a number on the keypad to start setting mines' : ': tap a number on the keypad to start the chain'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? ': tap ' + d + ' again to play ' + prod : ': tap ' + d + ' again to start with it') + '. Blue dotted tiles are what the next player could choose'; },

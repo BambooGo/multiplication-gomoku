@@ -849,6 +849,67 @@ main {
   100% { opacity: 0; transform: scale(1.06) rotate(0deg); }
 }
 
+/* ---------- 正中間：上家出了什麼 ---------- */
+
+.relay {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 29;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 30px 26px;
+  background: rgba(18, 12, 9, 0.86);
+  border: 1px solid var(--ebony-gold);
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.relay-who {
+  color: var(--ebony-ink);
+  font-size: clamp(1.25rem, 4.4vmin, 1.9rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 一顆大大的有色數字棋 */
+.relay-digit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(120px, 30vmin, 220px);
+  height: clamp(120px, 30vmin, 220px);
+  background-image:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.18)),
+    repeating-linear-gradient(86deg, rgba(40, 22, 6, 0.12) 0 2px, rgba(40, 22, 6, 0) 2px 9px, rgba(40, 22, 6, 0.06) 9px 11px, rgba(40, 22, 6, 0) 11px 23px);
+  border: 1px solid rgba(40, 22, 6, 0.7);
+  border-radius: 16%;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.45), inset 0 4px 0 rgba(255, 255, 255, 0.35), inset 0 -8px 0 rgba(0, 0, 0, 0.18);
+  font-family: Arial, "Microsoft JhengHei", sans-serif;
+  font-size: clamp(5rem, 21vmin, 9.6rem);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 -2px 2px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+.relay.show {
+  animation: relay 2.3s ease-out 0.25s both;
+}
+
+@keyframes relay {
+  0% { opacity: 0; visibility: visible; transform: translate(-50%, -50%) scale(0.5); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  82% { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(1); }
+}
+
 /* 輪到自己選的時候，不能選的方塊退到後面 */
 .cell {
   transition: opacity 0.4s;
@@ -1043,6 +1104,10 @@ main {
     transition: none;
   }
 
+
+  .relay.show {
+    animation-timing-function: step-end;
+  }
 
   .flash.show {
     animation-duration: 1.7s;

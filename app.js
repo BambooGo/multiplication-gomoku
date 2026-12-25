@@ -52,6 +52,7 @@
   var elPalette = $('palette');
   var elFlash = $('flash');
   var elFlashText = $('flash-text');
+  var elRelay = $('relay');
   var elLine = null;
   var cellCubes = [];
   var digitCubes = [];
@@ -338,6 +339,7 @@
     game.ev = ev;
     render();
     flash(ev);
+    showRelay(ev);
     /* 落子：棋子彈一下，配上木頭的聲音 */
     land(digitCubes[ev.digit].btn);
     if (ev.cell >= 0) land(cellCubes[ev.cell].btn);
@@ -354,6 +356,22 @@
   }
 
   /* 畫面左上角跳出大大的數字或算式，幫忙把乘法記起來 */
+  /* 換人出手時，在畫面正中間跳出上家出的數字；下一位是電腦就不用跳 */
+  function showRelay(ev) {
+    hideRelay();
+    if (game.s.over || isPcTurn()) return;
+    setText($('relay-who'), T.relay(tag(ev.player)));
+    var d = $('relay-digit');
+    setText(d, String(ev.digit));
+    paint(d, ev.player);
+    void elRelay.offsetWidth; /* 讓動畫重新開始 */
+    elRelay.classList.add('show');
+  }
+
+  function hideRelay() {
+    elRelay.classList.remove('show');
+  }
+
   function flash(ev) {
     setText(elFlashText, ev.type === 'first' ? String(ev.digit) : ev.prevDigit + ' × ' + ev.digit + ' = ' + ev.product);
     elFlashText.style.borderColor = colors[ev.player];
@@ -413,6 +431,7 @@
     game.ev = snap.ev;
     game.token = {};
     preview = 0;
+    hideRelay();
     Sound.play('undo');
     render();
   }
@@ -800,6 +819,10 @@
       else if (e.key === 'Enter' && preview) { e.preventDefault(); onDigit(preview); }
       else if (e.key === 'Escape') cancelPreview();
     });
+
+    /* 一點畫面，中間的上家數字就讓開（下子那一下不算，因為新的數字是點完才跳出來） */
+    document.addEventListener('pointerdown', hideRelay, true);
+    document.addEventListener('keydown', hideRelay, true);
 
     /* 點空白處（或不能選的方塊）就取消預覽 */
     document.addEventListener('click', function (e) {
