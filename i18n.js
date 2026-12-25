@@ -8,6 +8,8 @@
     other: 'English',
     otherAria: 'Switch to English',
     statics: {
+      'btn-palette-default': '恢復預設顏色',
+      'btn-palette-close': '關閉',
       'menu-title': '選一種玩法',
       'mode-pc-first': '與電腦玩，電腦先',
       'mode-you-first': '與電腦玩，你先下',
@@ -28,7 +30,6 @@
       'foot': '不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。'
     },
     hint: '點玩家方塊可以換顏色',
-    pickAria: '選玩家顏色',
     themeTo: function (dark) { return dark ? '亮色' : '深色'; },
     soundLabel: function (on) { return on ? '音效開' : '音效關'; },
     musicLabel: function (on) { return on ? '音樂開' : '音樂關'; },
@@ -44,10 +45,9 @@
     pc: '腦',
     tag: function (kind, label) { return '【' + label + '】'; },
 
-    colorWhite: '太接近白色，會跟空格分不出來',
-    colorBlack: '太接近黑色，會跟地雷分不出來',
-    colorClose: '跟別的玩家太像',
-    colorHint: function (problem) { return '這個顏色' + problem + '，請換一個'; },
+    paletteTitle: function (who) { return who + '選木漆顏色'; },
+    paletteTaken: function (who) { return ' ' + who; },
+    paletteNames: ['霧藍', '石板藍', '湖水綠', '鼠尾草綠', '苔綠', '芥末黃', '陶土橘', '可可棕', '乾燥玫瑰', '酒紅', '梅紫', '藤紫'],
 
     pcThinking: '電腦想一下',
     bannerFirst: function (who, mines) { return who + (mines ? '請按九宮格的數字開始設地雷' : '請按九宮格的數字開始接龍'); },
@@ -79,7 +79,7 @@
     gReturned: function (p, prod) { return p + '剛剛回到自己的地【' + prod + '】。'; },
     gLast: function (prev, d, prod) { return '之前按了【' + prev + '】，上家按了【' + d + '】，乘積是【' + prod + '】。'; },
     gBridge: function (out, p, n, count, need) { return out + '幫' + p + '完成 ' + n + ' 子連線，被過河拆橋。剩 ' + count + ' 人，現在要剛好 ' + need + ' 子連線。'; },
-    gBombHint: function (d, who) { return '接【' + d + '】已經乘不出空白格，只乘得出地雷，' + who + '要按出地雷數字出局。'; },
+    gBombHint: function (d, who) { return '接【' + d + '】已經乘不出空白格，只乘得出地雷，這就是抱黑蛋。' + who + '要按出地雷數字，然後出局。'; },
     gStealHint: function (d, who) { return '接【' + d + '】乘不出空白格也乘不出地雷，' + who + '可以搶別人的地或回自己的地，上家剛佔的那格不能搶。'; },
     gNeed: function (count, need) { return count + ' 人玩要完成剛好 ' + need + ' 子連線（橫、縱或斜），才能淘汰搭橋給連線機會的上家。'; },
 
@@ -139,13 +139,14 @@
         example: '例：四人玩有人連成 3 子，上家出局剩三人，接下來要連 4 子。'
       },
       {
-        title: '小心：踩地雷',
+        title: '抱黑蛋：只能踩地雷',
         lines: [
-          '接上家的數字，乘不出空白方塊、只乘得出地雷時，就得按出地雷。',
-          '踩到地雷的人出局，他的地全部翻回空白。',
+          '黑蛋就是黑色地雷。接上家的數字，乘不出任何空格、只乘得出地雷時，就要抱黑蛋。',
+          '抱黑蛋不能跳過，也不能改去搶地，只能按出地雷的數字，然後出局。',
+          '出局的人，佔的地全部翻回空白。還有兩人以上就繼續玩，連線要多一子。',
           '剩下一人時，那個人就是贏家。'
         ],
-        example: '例：上家按 1，1 到 8 都有人佔了，9 是地雷，這時只能按 9 出局。'
+        example: '例：上家按 1，1 到 8 都有人佔了，9 是地雷，這時只能按 9，抱黑蛋出局。'
       },
       {
         title: '沒地可佔：搶地',
@@ -161,7 +162,7 @@
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
           '此局重玩：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。',
-          '點圓形的玩家方塊可以換顏色。右上角可以切換語言、深色與亮色、音效和背景音樂，也能再看一次規則。'
+          '點圓形的玩家方塊會打開色盤，可以換顏色。右上角可以切換語言、深色與亮色、音效和背景音樂，也能再看一次規則。'
         ],
         example: '鍵盤的 1 到 9 也可以直接按，同一個數字按兩次下子。Enter 是確定，Esc 是取消預覽。'
       }
@@ -174,6 +175,8 @@
     other: '中文',
     otherAria: '切換成中文',
     statics: {
+      'btn-palette-default': 'Default colors',
+      'btn-palette-close': 'Close',
       'menu-title': 'Choose a mode',
       'mode-pc-first': 'vs Computer, computer first',
       'mode-you-first': 'vs Computer, you first',
@@ -194,7 +197,6 @@
       'foot': 'Works offline and collects no data. Colors, theme, language, sound, music and game settings are saved only in this browser.'
     },
     hint: 'Tap a player token to change its color',
-    pickAria: 'Choose a player color',
     themeTo: function (dark) { return dark ? 'Light' : 'Dark'; },
     soundLabel: function (on) { return on ? 'Sound on' : 'Sound off'; },
     musicLabel: function (on) { return on ? 'Music on' : 'Music off'; },
@@ -206,15 +208,14 @@
     pc: 'PC',
     tag: function (kind, label) { return kind === 'you' ? 'You' : kind === 'pc' ? 'Computer' : 'Player ' + label; },
 
-    colorWhite: 'too close to white and would look like an empty tile',
-    colorBlack: 'too close to black and would look like a mine',
-    colorClose: 'too similar to another player',
-    colorHint: function (problem) { return 'That color is ' + problem + '. Please pick another.'; },
+    paletteTitle: function (who) { return who + ' pick a lacquer color'; },
+    paletteTaken: function (who) { return ' ' + who; },
+    paletteNames: ['Mist blue', 'Slate blue', 'Lake teal', 'Sage', 'Moss', 'Mustard', 'Terracotta', 'Cocoa', 'Dried rose', 'Wine', 'Plum', 'Wisteria'],
 
     pcThinking: 'Computer is thinking',
     bannerFirst: function (who, mines) { return who + (mines ? ': tap a number on the keypad to start setting mines' : ': tap a number on the keypad to start the chain'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? ': tap ' + d + ' again to play ' + prod : ': tap ' + d + ' again to start with it') + '. Blue dotted tiles are what the next player could choose'; },
-    bannerBomb: function (who) { return who + ': only a mine can be reached. Tap it and leave the game'; },
+    bannerBomb: function (who) { return who + ': black egg. Only a mine can be reached. Tap it and leave the game'; },
     bannerSteal: function (who) { return who + ': take another tile or return to an owned one (not the tile just claimed)'; },
     bannerPlay: function (who, d, mines) { return who + ': tap a number to multiply by ' + d + (mines ? ' and set a mine' : ' and claim a tile'); },
 
@@ -301,11 +302,12 @@
         example: 'Example: with 4 players someone gets 3 in a row. The player before is out, 3 remain, and now 4 in a row is needed.'
       },
       {
-        title: 'Careful: Mines',
+        title: 'Black egg: forced onto a mine',
         lines: [
-          'If the last number can reach no empty tile and only mines, you have to tap a mine.',
-          'The player who hits a mine is out, and that player\'s tiles become empty again.',
-          'When only one player is left, that player wins.'
+          'A "black egg" is a black mine. If the last number can reach no empty tile and only mines, you are stuck with the black egg.',
+          'You cannot skip or take another tile instead. You must tap the mine number, and then you are out.',
+          'Your tiles become empty again. If two or more players remain, play goes on and the line needs one more tile.',
+          'If one player is left, that player wins.'
         ],
         example: 'Example: the last number is 1. Tiles 1 to 8 are taken and 9 is a mine, so the only move is 9 and you are out.'
       },
@@ -323,7 +325,7 @@
         lines: [
           'Undo: go back one move. Against the computer, it goes back to your own last move.',
           'Replay board: play the same board again. New game: new board and mode.',
-          'Tap a round player token to change its color. At the top right you can switch language, theme, sound and music, or read the rules again.'
+          'Tap a round player token to open the palette and change its color. At the top right you can switch language, theme, sound and music, or read the rules again.'
         ],
         example: 'You can also press keys 1 to 9, twice to play. Enter confirms and Esc cancels the preview.'
       }

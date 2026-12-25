@@ -8,7 +8,9 @@
   var Sound = window.MG.Sound;
 
   /* 預設是莫蘭迪色的木漆：藍、黃給兩人對戰，另外兩色給三、四人局 */
-  var DEFAULT_COLORS = { 1: '#6b8aa3', 2: '#8a9a5b', 3: '#cfa94a', 4: '#b97f7f' };
+  var DEFAULT_COLORS = { 1: '#6b8aa3', 2: '#8a9a5b', 3: '#b98a2b', 4: '#b97f7f' };
+  /* 可以換的木漆顏色：全部是莫蘭迪色，彼此和木頭、地雷都分得開。名稱在 i18n.js，順序要一致 */
+  var PALETTE = ['#6b8aa3', '#4f6078', '#4f8580', '#8a9a5b', '#56694a', '#b98a2b', '#a85f45', '#7a5a48', '#b97f7f', '#8c4a55', '#84607f', '#9189b5'];
   var ORDERS = {
     'pc-first': [3, 1],
     'you-first': [1, 3],
@@ -34,7 +36,6 @@
   var T = TEXT[lang];
   var stepIndex = 0;
   var pickTarget = 0;
-  var hintTimer = 0;
 
   var $ = function (id) { return document.getElementById(id); };
   var elMenu = $('menu');
@@ -48,32 +49,36 @@
   var elDeck = $('deck');
   var elUndo = $('btn-undo');
   var elRules = $('rules');
-  var elPick = $('color-pick');
+  var elPalette = $('palette');
   var elFlash = $('flash');
   var elFlashText = $('flash-text');
-  var elHint = $('hint');
   var elLine = null;
   var cellCubes = [];
   var digitCubes = [];
 
   /* ---------- 這台裝置上的小設定（只存顏色、深淺色、語言、音效、音樂和玩法設定） ---------- */
 
-  function isHex(v) {
-    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-  }
-
+  /* 只接受色盤裡的顏色，而且四個人不能重複；不符合就整組用預設 */
   function loadColors() {
-    var out = {};
     var saved = null;
     try {
-      saved = JSON.parse(window.localStorage.getItem('mg.colors') || 'null');
+      saved = JSON.parse(window.localStorage.getItem('mg.palette') || 'null');
     } catch (err) {
       saved = null;
     }
+    var out = {};
+    var used = [];
     for (var id = 1; id <= 4; id++) {
-      out[id] = saved && isHex(saved[id]) ? saved[id].toLowerCase() : DEFAULT_COLORS[id];
+      var hex = saved ? saved[id] : null;
+      if (PALETTE.indexOf(hex) < 0 || used.indexOf(hex) >= 0) return defaultColors();
+      used.push(hex);
+      out[id] = hex;
     }
     return out;
+  }
+
+  function defaultColors() {
+    return { 1: DEFAULT_COLORS[1], 2: DEFAULT_COLORS[2], 3: DEFAULT_COLORS[3], 4: DEFAULT_COLORS[4] };
   }
 
   function loadLevel() {
@@ -155,9 +160,7 @@
       setText(buttons[b], T.other);
       buttons[b].setAttribute('aria-label', T.otherAria);
     }
-    window.clearTimeout(hintTimer);
-    elHint.hidden = true;
-    elPick.setAttribute('aria-label', T.pickAria);
+    if (pickTarget) renderPalette();
     var seatList = document.querySelectorAll('.seat');
     for (var k = 0; k < seatList.length; k++) seatList[k].title = T.hint;
     applyTheme();
@@ -202,12 +205,6 @@
     return brightness(hex) > 0.58 ? '#2a1c10' : '#fff6e0';
   }
 
-  function distance(a, b) {
-    var x = rgb(a);
-    var y = rgb(b);
-    return Math.sqrt(Math.pow(x[0] - y[0], 2) + Math.pow(x[1] - y[1], 2) + Math.pow(x[2] - y[2], 2));
-  }
-
   function paint(el, id) {
     el.style.backgroundColor = colors[id];
     el.style.color = textOn(colors[id]);
@@ -218,14 +215,66 @@
     el.style.color = '';
   }
 
-  function colorProblem(id, hex) {
-    var b = brightness(hex);
-    if (b > 0.92) return T.colorWhite;
-    if (b < 0.1) return T.colorBlack;
-    for (var other = 1; other <= 4; other++) {
-      if (other !== id && distance(hex, colors[other]) < 70) return T.colorClose;
+  /* ---------- 換顏色：用頁面自己的色盤，不靠瀏覽器內建的選色器（各家瀏覽器長相和行為都不同） ---------- */
+
+  function holderOf(hex) {
+    for (var id = 1; id <= 4; id++) if (colors[id] === hex) return id;
+    return 0;
+  }
+
+  function buildPalette() {
+    var box = $('swatches');
+    PALETTE.forEach(function (hex) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.dataset.color = hex;
+      b.style.backgroundColor = hex;
+      b.style.color = textOn(hex);
+      b.addEventListener('click', function () { chooseColor(hex); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderPalette() {
+    setText($('palette-title'), T.paletteTitle(tag(pickTarget)));
+    var list = $('swatches').children;
+    for (var i = 0; i < list.length; i++) {
+      var id = holderOf(PALETTE[i]);
+      var mine = id === pickTarget;
+      var taken = id > 0 && !mine && game.players.indexOf(id) >= 0;
+      list[i].disabled = taken;
+      list[i].classList.toggle('on', mine);
+      list[i].setAttribute('aria-pressed', mine ? 'true' : 'false');
+      setText(list[i], T.paletteNames[i] + (taken ? T.paletteTaken(tag(id)) : ''));
     }
-    return '';
+  }
+
+  function openPalette(id) {
+    pickTarget = id;
+    renderPalette();
+    if (elPalette.open) return;
+    if (typeof elPalette.showModal === 'function') elPalette.showModal();
+    else elPalette.setAttribute('open', '');
+  }
+
+  function closePalette() {
+    pickTarget = 0;
+    if (typeof elPalette.close === 'function') elPalette.close();
+    else elPalette.removeAttribute('open');
+  }
+
+  function chooseColor(hex) {
+    var id = pickTarget;
+    if (!game || !id) return;
+    /* 顏色在沒上場的人手上，就跟他交換 */
+    var holder = holderOf(hex);
+    if (holder && holder !== id) colors[holder] = colors[id];
+    colors[id] = hex;
+    save('mg.palette', JSON.stringify(colors));
+    Sound.play('tap');
+    closePalette();
+    render();
   }
 
   /* ---------- 開局 ---------- */
@@ -746,7 +795,7 @@
     elDigits.addEventListener('click', onBlock);
     elBoard.addEventListener('click', onBlock);
     document.addEventListener('keydown', function (e) {
-      if (!game || elRules.open || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!game || elRules.open || elPalette.open || e.ctrlKey || e.altKey || e.metaKey) return;
       if (/^[1-9]$/.test(e.key)) onDigit(parseInt(e.key, 10));
       else if (e.key === 'Enter' && preview) { e.preventDefault(); onDigit(preview); }
       else if (e.key === 'Escape') cancelPreview();
@@ -811,29 +860,20 @@
       seats[i].addEventListener('click', function (e) {
         var id = parseInt(e.currentTarget.dataset.player, 10);
         if (!game || game.players.indexOf(id) < 0) return;
-        pickTarget = id;
-        elPick.value = colors[id];
-        elPick.click();
+        openPalette(id);
       });
     }
-    elPick.addEventListener('change', function () {
-      var hex = String(elPick.value).toLowerCase();
-      var id = pickTarget;
-      pickTarget = 0;
-      if (!game || id < 1 || id > 4 || !isHex(hex)) return;
-      var problem = colorProblem(id, hex);
-      window.clearTimeout(hintTimer);
-      if (problem) {
-        setText(elHint, T.colorHint(problem));
-        elHint.hidden = false;
-        hintTimer = window.setTimeout(function () { elHint.hidden = true; }, 4500);
-        return;
-      }
-      elHint.hidden = true;
-      colors[id] = hex;
-      save('mg.colors', JSON.stringify(colors));
+    buildPalette();
+    $('btn-palette-close').addEventListener('click', closePalette);
+    $('btn-palette-default').addEventListener('click', function () {
+      colors = defaultColors();
+      save('mg.palette', JSON.stringify(colors));
+      closePalette();
       render();
     });
+    elPalette.addEventListener('close', function () { pickTarget = 0; });
+    /* 點色盤外面的暗處也能關 */
+    elPalette.addEventListener('click', function (e) { if (e.target === elPalette) closePalette(); });
   }
 
   /* ---------- 規則逐步說明 ---------- */

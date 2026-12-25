@@ -73,7 +73,6 @@
         <p id="equation" class="equation"></p>
         <div class="info-text">
           <div id="guide" class="guide"></div>
-          <p id="hint" class="hint" role="status" hidden></p>
         </div>
       </div>
     </section>
@@ -95,7 +94,14 @@
 
   <div id="flash" class="flash" aria-hidden="true"><span id="flash-text"></span></div>
 
-  <input type="color" id="color-pick" class="color-pick" aria-label="選玩家顏色" tabindex="-1">
+  <dialog id="palette" class="rules palette" aria-labelledby="palette-title">
+    <h2 id="palette-title"></h2>
+    <div id="swatches" class="swatches"></div>
+    <div class="step-actions">
+      <button type="button" id="btn-palette-default" class="plain ghost" data-i18n="btn-palette-default">恢復預設顏色</button>
+      <button type="button" id="btn-palette-close" class="plain strong" data-i18n="btn-palette-close">關閉</button>
+    </div>
+  </dialog>
 
   <footer class="foot" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。</footer>
 
