@@ -8,6 +8,16 @@
     other: 'English',
     otherAria: 'Switch to English',
     statics: {
+      'btn-settings': '設定',
+      'btn-settings-close': '完成',
+      'settings-note': '地雷從下一局開始生效，其他馬上生效。',
+      'theme-title': '畫面',
+      'theme-dark': '深色',
+      'theme-light': '亮色',
+      'sound-title': '音效',
+      'music-title': '背景音樂',
+      'on': '開',
+      'off': '關',
       'btn-palette-default': '恢復預設顏色',
       'btn-palette-close': '關閉',
       'menu-title': '選一種玩法',
@@ -30,12 +40,7 @@
       'foot': '不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。'
     },
     hint: '點玩家方塊可以換顏色',
-    themeTo: function (dark) { return dark ? '亮色' : '深色'; },
-    soundLabel: function (on) { return on ? '音效開' : '音效關'; },
-    musicLabel: function (on) { return on ? '音樂開' : '音樂關'; },
-    musicAria: function (on) { return on ? '背景音樂開著，按一下關掉' : '背景音樂關著，按一下打開'; },
-    soundAria: function (on) { return on ? '音效開著，按一下關掉' : '音效關著，按一下打開'; },
-    themeAria: function (dark) { return dark ? '切換成亮色' : '切換成深色'; },
+    menuNow: function (mines, level) { return '目前是' + mines + '，電腦程度' + level + '。要改請按右上角的「設定」。'; },
     nameSets: {
       2: ['山海', '右左', '龍虎', '陰陽'],
       3: ['福祿壽', '智仁勇', '甲乙丙', '真善美'],
@@ -115,7 +120,7 @@
           '第一位在九宮格按一個數字起頭，棋盤不會變。',
           '下一位也按一個數字，兩個數字相乘，乘積那個方塊翻成黑色地雷。',
           '二人玩設 1 枚，三人玩 2 枚，四人玩 3 枚。',
-          '選玩法時也可以選「不設地雷」，第一位起頭後，下一位就直接開始佔地。'
+          '右上角的「設定」可以改成「不設地雷」，第一位起頭後，下一位就直接開始佔地。'
         ],
         example: '例：甲按 9，乙按 5，9 × 5 = 45，45 變成地雷。'
       },
@@ -163,7 +168,7 @@
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
           '此局重玩：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。',
-          '點圓形的玩家方塊會打開色盤，可以換顏色。右上角可以切換語言、深色與亮色、音效和背景音樂，也能再看一次規則。'
+          '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦程度、深色與亮色、音效、背景音樂和語言，「看規則」可以再看一次說明。'
         ],
         example: '鍵盤的 1 到 9 也可以直接按，同一個數字按兩次下子。Enter 是確定，Esc 是取消預覽。'
       }
@@ -176,6 +181,16 @@
     other: '中文',
     otherAria: '切換成中文',
     statics: {
+      'btn-settings': 'Settings',
+      'btn-settings-close': 'Done',
+      'settings-note': 'Mines apply from the next game. Everything else applies right away.',
+      'theme-title': 'Theme',
+      'theme-dark': 'Dark',
+      'theme-light': 'Light',
+      'sound-title': 'Sound',
+      'music-title': 'Music',
+      'on': 'On',
+      'off': 'Off',
       'btn-palette-default': 'Default colors',
       'btn-palette-close': 'Close',
       'menu-title': 'Choose a mode',
@@ -198,12 +213,7 @@
       'foot': 'Works offline and collects no data. Colors, theme, language, sound, music and game settings are saved only in this browser.'
     },
     hint: 'Tap a player token to change its color',
-    themeTo: function (dark) { return dark ? 'Light' : 'Dark'; },
-    soundLabel: function (on) { return on ? 'Sound on' : 'Sound off'; },
-    musicLabel: function (on) { return on ? 'Music on' : 'Music off'; },
-    musicAria: function (on) { return on ? 'Background music is on, tap to turn it off' : 'Background music is off, tap to turn it on'; },
-    soundAria: function (on) { return on ? 'Sound is on, tap to turn it off' : 'Sound is off, tap to turn it on'; },
-    themeAria: function (dark) { return dark ? 'Switch to light theme' : 'Switch to dark theme'; },
+    menuNow: function (mines, level) { return mines + ', computer level: ' + level + '. Tap Settings at the top right to change.'; },
     nameSets: { 2: ['AB'], 3: ['ABC'], 4: ['ABCD'] },
     you: 'Me',
     pc: 'PC',
@@ -279,7 +289,7 @@
           'The first player taps a number on the keypad to start. The board does not change.',
           'The next player taps a number too. The two numbers are multiplied and that tile turns into a black mine.',
           'Set 1 mine with 2 players, 2 with 3 players, 3 with 4 players.',
-          'You can also choose "No mines" on the menu. Then the second player claims a tile right away.'
+          'You can also choose "No mines" in Settings. Then the second player claims a tile right away.'
         ],
         example: 'Example: A taps 9, B taps 5. 9 × 5 = 45, so 45 becomes a mine.'
       },
@@ -327,7 +337,7 @@
         lines: [
           'Undo: go back one move. Against the computer, it goes back to your own last move.',
           'Replay board: play the same board again. New game: new board and mode.',
-          'Tap a round player token to open the palette and change its color. At the top right you can switch language, theme, sound and music, or read the rules again.'
+          'Tap a round player token to open the palette and change its color. Settings at the top right holds mines, computer level, theme, sound, music and language. Rules opens this guide again.'
         ],
         example: 'You can also press keys 1 to 9, twice to play. Enter confirms and Esc cancels the preview.'
       }

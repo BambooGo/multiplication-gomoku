@@ -50,6 +50,7 @@
   var elUndo = $('btn-undo');
   var elRules = $('rules');
   var elPalette = $('palette');
+  var elSettings = $('settings');
   var elFlash = $('flash');
   var elFlashText = $('flash-text');
   var elRelay = $('relay');
@@ -105,14 +106,41 @@
 
   function applySound() {
     Sound.setEnabled(soundOn);
-    var btn = $('btn-sound');
-    btn.textContent = T.soundLabel(soundOn);
-    btn.setAttribute('aria-label', T.soundAria(soundOn));
-    btn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    var music = $('btn-music');
-    music.textContent = T.musicLabel(musicOn);
-    music.setAttribute('aria-label', T.musicAria(musicOn));
-    music.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
+  }
+
+  /* 設定視窗裡的選項都是單選鈕，選了就存起來 */
+  function bindChoice(name, current, onPick) {
+    var list = document.querySelectorAll('input[name="' + name + '"]');
+    for (var i = 0; i < list.length; i++) {
+      list[i].checked = list[i].value === current;
+      list[i].addEventListener('change', function (e) {
+        if (!e.target.checked) return;
+        save('mg.' + name, e.target.value);
+        onPick(e.target.value);
+        renderMenuNow();
+      });
+    }
+  }
+
+  function markChoice(name, value) {
+    var list = document.querySelectorAll('input[name="' + name + '"]');
+    for (var i = 0; i < list.length; i++) list[i].checked = list[i].value === value;
+  }
+
+  /* 選玩法的畫面用一行字寫出目前的地雷和電腦程度 */
+  function renderMenuNow() {
+    setText($('menu-now'), T.menuNow(T.statics[minesOn ? 'mines-on' : 'mines-off'], T.statics['level-' + level]));
+  }
+
+  function openSettings() {
+    if (elSettings.open) return;
+    if (typeof elSettings.showModal === 'function') elSettings.showModal();
+    else elSettings.setAttribute('open', '');
+  }
+
+  function closeSettings() {
+    if (typeof elSettings.close === 'function') elSettings.close();
+    else elSettings.removeAttribute('open');
   }
 
   /* 瀏覽器要等使用者點過畫面才准出聲，所以音樂在第一次點擊時才開始 */
@@ -156,11 +184,10 @@
       var text = T.statics[nodes[i].getAttribute('data-i18n')];
       if (typeof text === 'string') setText(nodes[i], text);
     }
-    var buttons = [$('btn-lang'), $('btn-lang-rules')];
-    for (var b = 0; b < buttons.length; b++) {
-      setText(buttons[b], T.other);
-      buttons[b].setAttribute('aria-label', T.otherAria);
-    }
+    setText($('btn-lang-rules'), T.other);
+    $('btn-lang-rules').setAttribute('aria-label', T.otherAria);
+    markChoice('lang', lang);
+    renderMenuNow();
     if (pickTarget) renderPalette();
     var seatList = document.querySelectorAll('.seat');
     for (var k = 0; k < seatList.length; k++) seatList[k].title = T.hint;
@@ -178,9 +205,6 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
-    var btn = $('btn-theme');
-    btn.textContent = T.themeTo(theme === 'dark');
-    btn.setAttribute('aria-label', T.themeAria(theme === 'dark'));
   }
 
   function save(key, value) {
@@ -777,26 +801,16 @@
     var dots = $('step-dots');
     for (i = 0; i < T.steps.length; i++) dots.appendChild(document.createElement('span'));
 
-    var radios = document.querySelectorAll('input[name="level"]');
-    for (i = 0; i < radios.length; i++) {
-      radios[i].checked = radios[i].value === level;
-      radios[i].addEventListener('change', function (e) {
-        if (e.target.checked && LEVELS.indexOf(e.target.value) >= 0) {
-          level = e.target.value;
-          save('mg.level', level);
-        }
-      });
-    }
-
-    var mineRadios = document.querySelectorAll('input[name="mines"]');
-    for (i = 0; i < mineRadios.length; i++) {
-      mineRadios[i].checked = (mineRadios[i].value === 'on') === minesOn;
-      mineRadios[i].addEventListener('change', function (e) {
-        if (!e.target.checked) return;
-        minesOn = e.target.value !== 'off';
-        save('mg.mines', minesOn ? 'on' : 'off');
-      });
-    }
+    bindChoice('mines', minesOn ? 'on' : 'off', function (v) { minesOn = v !== 'off'; });
+    bindChoice('level', level, function (v) { if (LEVELS.indexOf(v) >= 0) level = v; });
+    bindChoice('theme', theme, function (v) { theme = v === 'light' ? 'light' : 'dark'; applyTheme(); });
+    bindChoice('lang', lang, function (v) { lang = v === 'en' ? 'en' : 'zh'; applyLang(); });
+    bindChoice('sound', soundOn ? 'on' : 'off', function (v) { soundOn = v !== 'off'; applySound(); Sound.play('tap'); });
+    bindChoice('music', musicOn ? 'on' : 'off', function (v) { musicOn = v !== 'off'; musicStarted = true; Sound.setMusic(musicOn); });
+    $('btn-settings').addEventListener('click', openSettings);
+    $('btn-settings-close').addEventListener('click', closeSettings);
+    /* 點視窗外面的暗處也能關 */
+    elSettings.addEventListener('click', function (e) { if (e.target === elSettings) closeSettings(); });
 
     var modes = document.querySelectorAll('.mode');
     for (i = 0; i < modes.length; i++) {
@@ -814,7 +828,7 @@
     elDigits.addEventListener('click', onBlock);
     elBoard.addEventListener('click', onBlock);
     document.addEventListener('keydown', function (e) {
-      if (!game || elRules.open || elPalette.open || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!game || elRules.open || elPalette.open || elSettings.open || e.ctrlKey || e.altKey || e.metaKey) return;
       if (/^[1-9]$/.test(e.key)) onDigit(parseInt(e.key, 10));
       else if (e.key === 'Enter' && preview) { e.preventDefault(); onDigit(preview); }
       else if (e.key === 'Escape') cancelPreview();
@@ -855,27 +869,8 @@
         closeRules();
       }
     });
-    $('btn-lang').addEventListener('click', toggleLang);
     $('btn-lang-rules').addEventListener('click', toggleLang);
-    $('btn-sound').addEventListener('click', function () {
-      soundOn = !soundOn;
-      save('mg.sound', soundOn ? 'on' : 'off');
-      applySound();
-      Sound.play('tap');
-    });
-    $('btn-music').addEventListener('click', function () {
-      musicOn = !musicOn;
-      musicStarted = true;
-      save('mg.music', musicOn ? 'on' : 'off');
-      applySound();
-      Sound.setMusic(musicOn);
-    });
     document.addEventListener('click', startMusicOnce, true);
-    $('btn-theme').addEventListener('click', function () {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      save('mg.theme', theme);
-      applyTheme();
-    });
 
     /* 換顏色 */
     var seats = document.querySelectorAll('.seat');

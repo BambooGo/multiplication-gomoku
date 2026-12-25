@@ -228,27 +228,10 @@ main {
   box-shadow: 0 2px 0 var(--ebony-3), 0 4px 6px var(--shadow), inset 0 1px 0 rgba(255, 230, 180, 0.2);
 }
 
-.level {
-  margin: 24px 0 0;
-  padding: 10px 14px 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
-}
-
-.level legend {
-  padding: 0 8px;
-  color: var(--gold);
-  font-weight: 700;
-}
-
-.level label {
-  display: inline-block;
-  margin-right: 18px;
-}
-
-.level input {
-  accent-color: var(--gold);
+.menu-now {
+  margin: 20px 0 0;
+  color: var(--soft);
+  font-size: 0.95rem;
 }
 
 /* ---------- 牌桌 ---------- */
@@ -899,14 +882,14 @@ main {
 }
 
 .relay.show {
-  animation: relay 2.3s ease-out 0.25s both;
+  animation: relay 1.1s ease-out 0.15s both;
 }
 
 @keyframes relay {
   0% { opacity: 0; visibility: visible; transform: translate(-50%, -50%) scale(0.5); }
-  10% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-  16% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  82% { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  88% { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(1); }
 }
 
@@ -922,6 +905,82 @@ main {
 /* 已經有人佔的地和地雷只淡一點，地盤還要看得清楚 */
 .cell.dim-soft {
   opacity: 0.82;
+}
+
+/* ---------- 設定 ---------- */
+
+.settings {
+  width: min(92vw, 480px);
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+
+.opt legend {
+  float: left;
+  width: 7.4em;
+  padding: 0;
+  color: var(--ebony-gold);
+  font-weight: 700;
+}
+
+.opt label {
+  flex: 1;
+  cursor: pointer;
+}
+
+.opt input {
+  position: absolute;
+  opacity: 0;
+}
+
+.opt label span {
+  display: block;
+  padding: 7px 4px;
+  color: rgba(243, 232, 210, 0.72);
+  border: 1px solid rgba(243, 232, 210, 0.28);
+  border-radius: 9px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.opt input:checked + span {
+  color: #17100c;
+  background: linear-gradient(180deg, #f0cd80, var(--ebony-gold) 60%, #b98a3c);
+  border-color: #f4dba0;
+  font-weight: 700;
+}
+
+.opt input:focus-visible + span {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.settings-note {
+  margin: 4px 0 16px;
+  color: rgba(243, 232, 210, 0.7);
+  font-size: 0.88rem;
+}
+
+.settings .step-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 480px) {
+  .opt legend {
+    width: 5.2em;
+    font-size: 0.95rem;
+  }
+
+  .opt label span {
+    font-size: 0.95rem;
+  }
 }
 
 /* ---------- 換顏色的色盤 ---------- */
@@ -974,10 +1033,6 @@ main {
 
 .top-actions {
   flex-wrap: wrap;
-}
-
-.level + .level {
-  margin-top: 12px;
 }
 
 @media (max-width: 980px) {

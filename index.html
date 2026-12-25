@@ -13,10 +13,7 @@
   <header class="top">
     <h1 id="site-title">九九乘法接龍五子棋</h1>
     <div class="top-actions">
-      <button type="button" id="btn-lang" class="plain">English</button>
-      <button type="button" id="btn-theme" class="plain">亮色</button>
-      <button type="button" id="btn-sound" class="plain">音效開</button>
-      <button type="button" id="btn-music" class="plain">音樂開</button>
+      <button type="button" id="btn-settings" class="plain" data-i18n="btn-settings">設定</button>
       <button type="button" id="btn-rule" class="plain" data-i18n="btn-rule">看規則</button>
     </div>
   </header>
@@ -31,17 +28,7 @@
         <button type="button" class="mode" data-mode="3" data-i18n="mode-3">三人玩</button>
         <button type="button" class="mode" data-mode="4" data-i18n="mode-4">四人玩</button>
       </div>
-      <fieldset class="level">
-        <legend data-i18n="mines-title">地雷</legend>
-        <label><input type="radio" name="mines" value="on" checked> <span data-i18n="mines-on">設地雷</span></label>
-        <label><input type="radio" name="mines" value="off"> <span data-i18n="mines-off">不設地雷</span></label>
-      </fieldset>
-      <fieldset class="level">
-        <legend data-i18n="level-title">電腦的程度</legend>
-        <label><input type="radio" name="level" value="easy"> <span data-i18n="level-easy">簡單</span></label>
-        <label><input type="radio" name="level" value="normal" checked> <span data-i18n="level-normal">普通</span></label>
-        <label><input type="radio" name="level" value="hard"> <span data-i18n="level-hard">困難</span></label>
-      </fieldset>
+      <p id="menu-now" class="menu-now"></p>
     </section>
 
     <section id="table" class="table" hidden>
@@ -94,6 +81,45 @@
 
   <div id="flash" class="flash" aria-hidden="true"><span id="flash-text"></span></div>
   <div id="relay" class="relay" aria-hidden="true"><span id="relay-who" class="relay-who"></span><span id="relay-digit" class="relay-digit"></span></div>
+
+  <dialog id="settings" class="rules settings" aria-labelledby="settings-title">
+    <h2 id="settings-title" data-i18n="btn-settings">設定</h2>
+    <fieldset class="opt">
+      <legend data-i18n="mines-title">地雷</legend>
+      <label><input type="radio" name="mines" value="on"><span data-i18n="mines-on">設地雷</span></label>
+      <label><input type="radio" name="mines" value="off"><span data-i18n="mines-off">不設地雷</span></label>
+    </fieldset>
+    <fieldset class="opt">
+      <legend data-i18n="level-title">電腦的程度</legend>
+      <label><input type="radio" name="level" value="easy"><span data-i18n="level-easy">簡單</span></label>
+      <label><input type="radio" name="level" value="normal"><span data-i18n="level-normal">普通</span></label>
+      <label><input type="radio" name="level" value="hard"><span data-i18n="level-hard">困難</span></label>
+    </fieldset>
+    <fieldset class="opt">
+      <legend data-i18n="theme-title">畫面</legend>
+      <label><input type="radio" name="theme" value="dark"><span data-i18n="theme-dark">深色</span></label>
+      <label><input type="radio" name="theme" value="light"><span data-i18n="theme-light">亮色</span></label>
+    </fieldset>
+    <fieldset class="opt">
+      <legend data-i18n="sound-title">音效</legend>
+      <label><input type="radio" name="sound" value="on"><span data-i18n="on">開</span></label>
+      <label><input type="radio" name="sound" value="off"><span data-i18n="off">關</span></label>
+    </fieldset>
+    <fieldset class="opt">
+      <legend data-i18n="music-title">背景音樂</legend>
+      <label><input type="radio" name="music" value="on"><span data-i18n="on">開</span></label>
+      <label><input type="radio" name="music" value="off"><span data-i18n="off">關</span></label>
+    </fieldset>
+    <fieldset class="opt">
+      <legend>語言 Language</legend>
+      <label><input type="radio" name="lang" value="zh"><span>中文</span></label>
+      <label><input type="radio" name="lang" value="en"><span>English</span></label>
+    </fieldset>
+    <p class="settings-note" data-i18n="settings-note">地雷從下一局開始生效，其他馬上生效。</p>
+    <div class="step-actions">
+      <button type="button" id="btn-settings-close" class="plain strong" data-i18n="btn-settings-close">完成</button>
+    </div>
+  </dialog>
 
   <dialog id="palette" class="rules palette" aria-labelledby="palette-title">
     <h2 id="palette-title"></h2>
