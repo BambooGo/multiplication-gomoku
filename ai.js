@@ -93,7 +93,7 @@
     return { digit: pick, score: best };
   }
 
-  /* level：easy 簡單、normal 普通、hard 困難。回傳要按的數字 */
+  /* level：easy 簡單、normal 普通、hard 困難、marshal 元帥（在 marshal.js）。回傳要按的數字 */
   function choose(state, level, rnd) {
     var random = rnd || Math.random;
     if (state.over || state.queue.length !== 2) return 0;
@@ -103,6 +103,7 @@
     if (moves.length === 0) return 0;
     if (moves.length === 1 || !state.lastDigit) return moves[0];
 
+    if (level === 'marshal') return root.MG.Marshal.choose(state, random);
     if (level === 'easy') {
       if (random() < 0.5) return moves[0];
       return bestAtDepth(state, me, opp, moves, 2, { nodes: 0, deadline: 0 }).digit;

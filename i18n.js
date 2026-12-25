@@ -29,10 +29,11 @@
       'mines-title': '地雷',
       'mines-on': '設地雷',
       'mines-off': '不設地雷',
-      'level-title': '電腦的程度',
+      'level-title': '電腦對手',
       'level-easy': '簡單',
       'level-normal': '普通',
       'level-hard': '困難',
+      'level-marshal': '元帥',
       'btn-rule': '看規則',
       'btn-same': '此局重玩',
       'btn-new': '開創新局',
@@ -40,7 +41,7 @@
       'foot': '不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。'
     },
     hint: '點玩家方塊可以換顏色',
-    menuNow: function (mines, level) { return '目前是' + mines + '，電腦程度' + level + '。要改請按右上角的「設定」。'; },
+    menuNow: function (mines, level) { return '目前是' + mines + '，電腦對手選「' + level + '」。要改請按右上角的「設定」。'; },
     nameSets: {
       2: ['山海', '右左', '龍虎', '陰陽'],
       3: ['福祿壽', '智仁勇', '甲乙丙', '真善美'],
@@ -168,7 +169,7 @@
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
           '此局重玩：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。',
-          '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦程度、深色與亮色、音效、背景音樂和語言，「看規則」可以再看一次說明。'
+          '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦對手、深色與亮色、音效、背景音樂和語言，「看規則」可以再看一次說明。'
         ],
         example: '鍵盤的 1 到 9 也可以直接按，同一個數字按兩次下子。Enter 是確定，Esc 是取消預覽。'
       }
@@ -208,10 +209,11 @@
       'mines-title': 'Mines',
       'mines-on': 'On',
       'mines-off': 'Off',
-      'level-title': 'Difficulty',
+      'level-title': 'Computer',
       'level-easy': 'Easy',
       'level-normal': 'Normal',
       'level-hard': 'Hard',
+      'level-marshal': 'Marshal',
       'btn-rule': 'Rules',
       'btn-same': 'Replay board',
       'btn-new': 'New game',
@@ -219,7 +221,7 @@
       'foot': 'Works offline and collects no data. Your colors and settings stay in this browser.'
     },
     hint: 'Tap a player to change their color',
-    menuNow: function (mines, level) { return 'Mines ' + mines.toLowerCase() + ', difficulty ' + level.toLowerCase() + '. You can change these in Settings.'; },
+    menuNow: function (mines, level) { return 'Mines ' + mines.toLowerCase() + ', computer set to ' + level + '. You can change these in Settings.'; },
     nameSets: { 2: ['AB'], 3: ['ABC'], 4: ['ABCD'] },
     you: 'Me',
     pc: 'PC',
@@ -343,7 +345,7 @@
         lines: [
           'Undo takes back one move. Against the computer, it goes back to your own last move.',
           '"Replay board" starts over on the same board. "New game" gives you a new board and mode.',
-          'Tap a player to change their color. Mines, difficulty, theme, sound, music and language are all in Settings. Rules opens this guide again.'
+          'Tap a player to change their color. Mines, computer player, theme, sound, music and language are all in Settings. Rules opens this guide again.'
         ],
         example: 'On a keyboard, press a number twice to play it. Enter confirms and Esc cancels.'
       }

@@ -999,6 +999,16 @@ main {
     font-size: 0.92rem;
   }
 
+  /* 四個選項在手機上排成兩排，英文才不會從字中間斷開 */
+  .opt-four {
+    display: grid;
+    grid-template-columns: min(4.784rem, 26vw) 1fr 1fr;
+  }
+
+  .opt-four legend {
+    grid-row: 1 / span 2;
+  }
+
   .rules {
     padding: 20px 16px 18px;
   }

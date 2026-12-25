@@ -18,7 +18,7 @@
     '3': [1, 2, 3],
     '4': [1, 2, 3, 4]
   };
-  var LEVELS = ['easy', 'normal', 'hard'];
+  var LEVELS = ['easy', 'normal', 'hard', 'marshal'];
   var PC_ID = 3;
   var THINK_MS = 1700;
 
@@ -127,7 +127,7 @@
     for (var i = 0; i < list.length; i++) list[i].checked = list[i].value === value;
   }
 
-  /* 選玩法的畫面用一行字寫出目前的地雷和電腦程度 */
+  /* 選玩法的畫面用一行字寫出目前的地雷和電腦對手 */
   function renderMenuNow() {
     setText($('menu-now'), T.menuNow(T.statics[minesOn ? 'mines-on' : 'mines-off'], T.statics['level-' + level]));
   }
