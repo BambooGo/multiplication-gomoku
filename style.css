@@ -1386,3 +1386,253 @@ html[lang="en"] .top h1 {
     display: none;
   }
 }
+
+/* ---------- 進場動畫 ---------- */
+
+.intro {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  --size: min(60vw, 46vh, 420px);
+}
+
+.intro-bg {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg);
+  background-image: linear-gradient(180deg, rgba(10, 6, 4, 0.12), rgba(10, 6, 4, 0.34)), var(--ebony-tex);
+  background-size: auto, 1024px 1024px;
+}
+
+:root[data-theme="light"] .intro-bg {
+  background-image:
+    repeating-linear-gradient(91deg, transparent 0 9px, var(--grain-a) 9px 10px, transparent 10px 23px, var(--grain-b) 23px 24px, transparent 24px 41px, var(--grain-a) 41px 43px),
+    linear-gradient(180deg, var(--bg-2), var(--bg));
+  background-size: auto;
+}
+
+.intro-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+}
+
+.intro.play .intro-stage {
+  visibility: visible;
+}
+
+.intro-on .menu .logo {
+  visibility: hidden;
+}
+
+.intro-block {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  transform-origin: 0 0;
+}
+
+.intro-room {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+}
+
+.intro-cube {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 50% calc(var(--size) / -2);
+}
+
+.intro-cube > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-side {
+  border: 2px solid var(--logo-line);
+  border-radius: 3%;
+  background: linear-gradient(rgba(214, 164, 104, 0.2), rgba(214, 164, 104, 0.07)), var(--ebony-tex) var(--ebony-2);
+}
+
+.intro-side.back { transform: translateZ(calc(var(--size) * -1)) rotateY(180deg); }
+.intro-side.left { transform: translateZ(calc(var(--size) / -2)) rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
+.intro-side.right { transform: translateZ(calc(var(--size) / -2)) rotateY(90deg) translateZ(calc(var(--size) / 2)); }
+.intro-side.top { transform: translateZ(calc(var(--size) / -2)) rotateX(90deg) translateZ(calc(var(--size) / 2)); }
+.intro-side.bottom { transform: translateZ(calc(var(--size) / -2)) rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
+
+.intro-mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.intro-word {
+  display: block;
+  width: calc(var(--size) * 1.12);
+  margin-top: calc(var(--size) * 0.1);
+  overflow: visible;
+  fill: var(--logo);
+  transform-origin: 0 0;
+}
+
+.intro-name {
+  margin: calc(var(--size) * 0.05) 12px 0;
+  color: var(--soft);
+  font-size: clamp(0.95rem, calc(var(--size) * 0.062), 1.4rem);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  text-align: center;
+}
+
+html[lang="en"] .intro-name {
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+}
+
+.intro-skip {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.intro-flash {
+  fill: #fff3d6;
+  opacity: 0;
+  transform-origin: 500px 500px;
+}
+
+.lg-ch {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.lg-sleeve {
+  transform-origin: 500px 800px;
+}
+
+/* 0 到 1 秒：木頭方塊滾進來，落定 */
+/* 淡入放在外層：放在方塊上會讓立體的側面消失 */
+.play .intro-room { animation: intro-show 0.18s ease-out both; }
+.play .intro-cube { animation: intro-roll 0.95s cubic-bezier(0.35, 0.35, 0.35, 1) both; }
+.play .intro-side { animation: intro-gone 0.01s 0.96s both; }
+
+/* 0.6 到 1.2 秒：兩條龍衝進來對撞 */
+.play .intro-mark .lg-left { animation: intro-left 0.9s 0.6s both; }
+.play .intro-mark .lg-right { animation: intro-right 0.9s 0.6s both; }
+.play .intro-flash { animation: intro-flash 0.42s 1.14s both; }
+.play .intro-block { animation: intro-shake 0.36s 1.17s both; }
+
+/* 1.4 秒起：帝王從留白裡浮出來，冕冠、玉珠、衣領、大袖、玉圭 */
+.play .intro-mark .lg-crown { animation: intro-down 0.4s 1.4s ease-out both; }
+.play .intro-mark .lg-bead { animation: intro-bead 0.42s ease-out both; }
+.play .lg-bead.n5 { animation-delay: 1.5s; }
+.play .lg-bead.n4, .play .lg-bead.n6 { animation-delay: 1.56s; }
+.play .lg-bead.n3, .play .lg-bead.n7 { animation-delay: 1.62s; }
+.play .lg-bead.n2, .play .lg-bead.n8 { animation-delay: 1.68s; }
+.play .lg-bead.n1, .play .lg-bead.n9 { animation-delay: 1.74s; }
+.play .intro-mark .lg-collar { animation: intro-down 0.45s 1.72s ease-out both; }
+.play .intro-mark .lg-sleeve { animation: intro-open 0.55s 1.84s ease-out both; }
+.play .intro-mark .lg-jade { animation: intro-up 0.45s 2.02s ease-out both; }
+
+/* 2.1 秒起：四個字一個一個蓋上去，再出現全名 */
+.play .intro-word .lg-ch { animation: intro-stamp 0.3s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.play .lg-ch.n1 { animation-delay: 2.1s; }
+.play .lg-ch.n2 { animation-delay: 2.22s; }
+.play .lg-ch.n3 { animation-delay: 2.34s; }
+.play .lg-ch.n4 { animation-delay: 2.46s; }
+.play .intro-name { animation: intro-show 0.4s 2.72s ease-out both; }
+.play .intro-skip { animation: intro-show 0.4s 0.3s ease-out both; }
+
+/* 按了略過：全部直接到最後的樣子 */
+.settled .intro-cube, .settled .intro-room, .settled .intro-block, .settled .intro-name,
+.settled .intro-mark *, .settled .intro-word *, .settled .intro-side { animation: none !important; }
+.settled .intro-side { visibility: hidden; }
+
+@keyframes intro-roll {
+  0% { transform: translateY(-34vh) rotateX(-120deg) rotateY(-230deg) scale(0.55); }
+  100% { transform: none; }
+}
+
+@keyframes intro-gone {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
+
+@keyframes intro-left {
+  0% { transform: translate(calc(var(--fly) * -1), 0); animation-timing-function: cubic-bezier(0.55, 0.1, 0.9, 0.6); }
+  66% { transform: translate(9px, 0); animation-timing-function: ease-out; }
+  79% { transform: translate(-30px, 0); animation-timing-function: ease-in-out; }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes intro-right {
+  0% { transform: translate(var(--fly), 0); animation-timing-function: cubic-bezier(0.55, 0.1, 0.9, 0.6); }
+  66% { transform: translate(-9px, 0); animation-timing-function: ease-out; }
+  79% { transform: translate(30px, 0); animation-timing-function: ease-in-out; }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes intro-flash {
+  0% { opacity: 0; transform: scaleY(0); }
+  28% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scale(0.2, 1.1); }
+}
+
+@keyframes intro-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-5px, 4px); }
+  45% { transform: translate(5px, -3px); }
+  70% { transform: translate(-2px, 2px); }
+}
+
+@keyframes intro-down {
+  from { opacity: 0; transform: translate(0, -24px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes intro-up {
+  from { opacity: 0; transform: translate(0, 70px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes intro-bead {
+  0% { opacity: 0; transform: translate(0, -46px); }
+  60% { opacity: 1; transform: translate(0, 9px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes intro-open {
+  from { opacity: 0; transform: scale(0.55, 0.9); }
+  to { opacity: 1; transform: scale(1, 1); }
+}
+
+@keyframes intro-stamp {
+  from { opacity: 0; transform: scale(1.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes intro-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 系統設定成減少動態效果：不滾、不衝、不閃，整個標誌淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .play .intro-cube, .play .intro-room, .play .intro-block, .play .intro-name, .play .intro-skip,
+  .play .intro-mark *, .play .intro-word *, .play .intro-side { animation: none !important; }
+  .play .intro-side { visibility: hidden; }
+  .play .intro-stage { animation: intro-show 0.5s ease-out both; }
+}

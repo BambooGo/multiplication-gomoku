@@ -936,5 +936,5 @@
 
   build();
   applyLang();
-  openRules();
+  window.MG.Intro.play(T.title, openRules);
 })();
