@@ -175,6 +175,12 @@
     ]
   };
 
+  /* 英文不是照中文逐句翻，是照英文玩家的講法寫的。You 要配 win／are，所以用下面幾個小工具 */
+  function isYou(w) { return w === 'You'; }
+  function wins(w) { return isYou(w) ? 'You win' : w + ' wins'; }
+  function isOut(w) { return isYou(w) ? 'You are out' : w + ' is out'; }
+  function their(w) { return isYou(w) ? 'your' : 'their'; }
+
   var en = {
     htmlLang: 'en',
     title: 'Multiplication Chain Gomoku',
@@ -183,7 +189,7 @@
     statics: {
       'btn-settings': 'Settings',
       'btn-settings-close': 'Done',
-      'settings-note': 'Mines apply from the next game. Everything else applies right away.',
+      'settings-note': 'Mine changes start with the next game. Everything else takes effect right away.',
       'theme-title': 'Theme',
       'theme-dark': 'Dark',
       'theme-light': 'Light',
@@ -191,18 +197,18 @@
       'music-title': 'Music',
       'on': 'On',
       'off': 'Off',
-      'btn-palette-default': 'Default colors',
+      'btn-palette-default': 'Reset colors',
       'btn-palette-close': 'Close',
-      'menu-title': 'Choose a mode',
-      'mode-pc-first': 'vs Computer, computer first',
-      'mode-you-first': 'vs Computer, you first',
+      'menu-title': 'Choose how to play',
+      'mode-pc-first': 'Play the computer (it goes first)',
+      'mode-you-first': 'Play the computer (you go first)',
       'mode-2': '2 players',
       'mode-3': '3 players',
       'mode-4': '4 players',
       'mines-title': 'Mines',
-      'mines-on': 'With mines',
-      'mines-off': 'No mines',
-      'level-title': 'Computer level',
+      'mines-on': 'On',
+      'mines-off': 'Off',
+      'level-title': 'Difficulty',
       'level-easy': 'Easy',
       'level-normal': 'Normal',
       'level-hard': 'Hard',
@@ -210,61 +216,61 @@
       'btn-same': 'Replay board',
       'btn-new': 'New game',
       'btn-prev': 'Back',
-      'foot': 'Works offline and collects no data. Colors, theme, language, sound, music and game settings are saved only in this browser.'
+      'foot': 'Works offline and collects no data. Your colors and settings stay in this browser.'
     },
-    hint: 'Tap a player token to change its color',
-    menuNow: function (mines, level) { return mines + ', computer level: ' + level + '. Tap Settings at the top right to change.'; },
+    hint: 'Tap a player to change their color',
+    menuNow: function (mines, level) { return 'Mines ' + mines.toLowerCase() + ', difficulty ' + level.toLowerCase() + '. You can change these in Settings.'; },
     nameSets: { 2: ['AB'], 3: ['ABC'], 4: ['ABCD'] },
     you: 'Me',
     pc: 'PC',
     tag: function (kind, label) { return kind === 'you' ? 'You' : kind === 'pc' ? 'Computer' : 'Player ' + label; },
 
-    paletteTitle: function (who) { return who + ' pick a lacquer color'; },
+    paletteTitle: function (who) { return isYou(who) ? 'Pick your color' : who === 'Computer' ? 'Pick a color for the computer' : 'Pick a color for ' + who; },
     paletteTaken: function (who) { return ' ' + who; },
     paletteNames: ['Mist blue', 'Slate blue', 'Lake teal', 'Sage', 'Moss', 'Mustard', 'Terracotta', 'Cocoa', 'Dried rose', 'Wine', 'Plum', 'Wisteria'],
 
     relay: function (who) { return who + ' played'; },
-    pcThinking: 'Computer is thinking',
-    bannerFirst: function (who, mines) { return who + (mines ? ': tap a number on the keypad to start setting mines' : ': tap a number on the keypad to start the chain'); },
-    bannerPreview: function (who, d, prod) { return who + (prod ? ': tap ' + d + ' again to play ' + prod : ': tap ' + d + ' again to start with it') + '. Blue dotted tiles are what the next player could choose'; },
-    bannerBomb: function (who) { return who + ': black egg. Only a mine can be reached. Tap it and leave the game'; },
-    bannerSteal: function (who) { return who + ': take another tile or return to an owned one (not the tile just claimed)'; },
-    bannerPlay: function (who, d, mines) { return who + ': tap a number to multiply by ' + d + (mines ? ' and set a mine' : ' and claim a tile'); },
+    pcThinking: 'The computer is thinking',
+    bannerFirst: function (who, mines) { return who + (mines ? ': pick a number to set up the first mine' : ': pick any number to start the chain'); },
+    bannerPreview: function (who, d, prod) { return who + (prod ? ': tap ' + d + ' again to play ' + prod : ': tap ' + d + ' again to start with it') + '. Dashed blue tiles are the next player\'s options'; },
+    bannerBomb: function (who) { return who + ': every move hits a mine. Tap one, and you\'re out'; },
+    bannerSteal: function (who) { return who + ': no open tiles. Steal one or go back to your own, but not the tile just taken'; },
+    bannerPlay: function (who, d, mines) { return who + ': pick a number to multiply by ' + d + (mines ? ' and place a mine' : ' and claim a tile'); },
 
-    winLatent: function (w, n) { return 'Winner: ' + w + '. With fewer players, exactly ' + n + ' in a row'; },
-    winMine: function (out, w) { return out + ' hit a mine. Winner: ' + w; },
-    winLine: function (w, n) { return 'Winner: ' + w + ' with ' + n + ' in a row'; },
-    outMine: function (out) { return out + ' hit a mine and left the game'; },
-    outBridge: function (p, n, out) { return p + ': ' + n + ' in a row. ' + out + ' leaves the game'; },
+    winLatent: function (w, n) { return wins(w) + '. With fewer players, that line is now exactly ' + n + ' in a row'; },
+    winMine: function (out, w) { return out + ' hit a mine. ' + wins(w); },
+    winLine: function (w, n) { return wins(w) + ' with ' + n + ' in a row'; },
+    outMine: function (out) { return out + ' hit a mine. ' + isOut(out); },
+    outBridge: function (p, n, out) { return p + ' made ' + n + ' in a row. ' + isOut(out); },
 
     eqNone: 'No moves yet',
-    eqFirst: function (who, d) { return who + ' tapped ' + d + ' first'; },
+    eqFirst: function (who, d) { return who + ' started with ' + d; },
 
-    gStartNoMines: function (total) { return 'With ' + total + ' players and no mines this game. Tap a number on the keypad to begin. The next player multiplies from that number and claims the product tile.'; },
-    gAfterFirstNoMines: function (d) { return 'Continue from the first number [' + d + ']. Tap a number to multiply. The product tile becomes yours.'; },
-    gStart: function (total) { return 'With ' + total + ' players, first set ' + (total - 1) + (total - 1 === 1 ? ' black mine' : ' black mines') + '. Tap a number on the keypad to begin. That number times the next player\'s number gives the mine, which turns black on the board.'; },
-    gPick: 'Tiles with a gold frame are the ones you can choose this turn. The first tap is a preview: blue dotted tiles show what the next player could choose. Tap the same number again to play it, or tap an empty area to cancel. Use the keypad, the tile itself, or keys 1 to 9.',
-    gOver: 'This game is over. Tap "Replay board" to play the same board again, or "New game" for a new board and mode.',
-    gLatent: function (w) { return 'After a player left, one more in a row is needed. ' + w + ' had too many in a row before, and now the line is exact.'; },
-    gAfterFirst: function (d) { return 'Continue from the first number [' + d + ']. Tap a number to multiply. The product turns into a black mine on the board.'; },
-    gMoreMines: function (prod, left, d) { return 'A mine was set on [' + prod + ']. ' + left + ' more to set. Continue from [' + d + '].'; },
-    gMinesDone: function (d) { return 'All mines are set. Now claim tiles. Tap a number to multiply by the last number [' + d + ']. The product must not be a mine.'; },
-    gBoom: function (out, count, need) { return out + ' hit a mine and left the game. Those tiles are empty again. ' + count + ' players remain, and now exactly ' + need + ' in a row is needed.'; },
-    gStole: function (p, from, prod) { return p + ' took tile [' + prod + '] from ' + from + '.'; },
-    gReturned: function (p, prod) { return p + ' returned to an owned tile [' + prod + '].'; },
-    gLast: function (prev, d, prod) { return '[' + prev + '] was tapped, then [' + d + ']. The product is [' + prod + '].'; },
-    gBridge: function (out, p, n, count, need) { return p + ' completed ' + n + ' in a row with help from ' + out + ', who leaves the game. ' + count + ' players remain, and now exactly ' + need + ' in a row is needed.'; },
-    gBombHint: function (d, who) { return 'From [' + d + '] no empty tile can be reached, only mines. ' + who + ' must tap a mine number and leave the game.'; },
-    gStealHint: function (d, who) { return 'From [' + d + '] neither an empty tile nor a mine can be reached. ' + who + ' may take another player\'s tile or return to an owned tile, except the tile just claimed.'; },
-    gNeed: function (count, need) { return 'With ' + count + ' players, complete exactly ' + need + ' in a row (across, down or diagonal) to knock out the player whose move set up your line.'; },
+    gStartNoMines: function (total) { return total + ' players, no mines this game. Pick any number to start. The next player multiplies by it and claims the tile with the answer.'; },
+    gAfterFirstNoMines: function (d) { return 'Multiply by the first number, ' + d + '. The tile with the answer is yours.'; },
+    gStart: function (total) { return total + ' players, so ' + (total === 2 ? '1 mine goes' : (total - 1) + ' mines go') + ' down first. Pick a number. Multiply it by the next player\'s number, and the tile with the answer becomes a mine.'; },
+    gPick: 'Gold tiles are the ones you can reach this turn. Tap once to preview: dashed blue tiles are the next player\'s options. Tap the same number again to play it, or tap an empty spot to cancel. Use the keypad, the tiles, or keys 1 to 9.',
+    gOver: 'Game over. "Replay board" starts over on the same board. "New game" gives you a new board and mode.',
+    gLatent: function (w) { return 'With one player gone, a line needs one more tile. ' + w + ' had one too many before, and now it is exact.'; },
+    gAfterFirst: function (d) { return 'Multiply by the first number, ' + d + '. The tile with the answer becomes a mine.'; },
+    gMoreMines: function (prod, left, d) { return prod + ' is now a mine. ' + left + ' more to place. Keep going from ' + d + '.'; },
+    gMinesDone: function (d) { return 'The mines are set, so it\'s time to claim tiles. Multiply by the last number, ' + d + ', and stay off the mines.'; },
+    gBoom: function (out, count, need) { return isOut(out) + ', so those tiles open up again. ' + count + ' players are left, and a line now takes exactly ' + need + ' in a row.'; },
+    gStole: function (p, from, prod) { return p + ' took ' + prod + ' from ' + (isYou(from) ? 'you' : from === 'Computer' ? 'the computer' : from) + '.'; },
+    gReturned: function (p, prod) { return p + ' went back to ' + their(p) + ' own tile, ' + prod + '.'; },
+    gLast: function (prev, d, prod) { return prev + ' was played, then ' + d + '. That makes ' + prod + '.'; },
+    gBridge: function (out, p, n, count, need) { return out + '\'s number let ' + p + ' make ' + n + ' in a row, so ' + out + ' is out. ' + count + ' players are left, and a line now takes exactly ' + need + ' in a row.'; },
+    gBombHint: function (d, who) { return 'Every move from ' + d + ' lands on a mine, and no open tile is in reach. ' + (isYou(who) ? 'You have' : who + ' has') + ' to hit one and drop out.'; },
+    gStealHint: function (d, who) { return 'There is nothing open to reach from ' + d + ', and no mines either. ' + who + ' can steal a tile or go back to one of ' + their(who) + ' own, just not the one that was just taken.'; },
+    gNeed: function (count, need) { return 'With ' + count + ' players, get exactly ' + need + ' in a row, in any direction, to knock out the player before you.'; },
 
     seatAria: function (label, alive) { return 'Player ' + label + (alive ? '' : ' (out)') + ', tap to change color'; },
     cellAria: function (value, state, owner, canPick) {
-      return value + (state === 'mine' ? ', mine' : state === 'owned' ? ', owned by ' + owner : ', empty') + (canPick ? ', can be chosen' : '');
+      return value + (state === 'mine' ? ', mine' : state === 'owned' ? ', owned by ' + owner : ', open') + (canPick ? ', in reach' : '');
     },
     deck: function (who) { return 'Next up: ' + who; },
     undo: 'Undo',
-    undoBack: 'Back one step',
+    undoBack: 'Undo one move',
     undoWith: function (who, prod) { return 'Undo ' + prod; },
 
     stepCount: function (i, n) { return 'Rules  ' + i + ' / ' + n; },
@@ -275,71 +281,71 @@
 
     steps: [
       {
-        title: 'What is this game',
+        title: 'How it works',
         lines: [
-          'A line-up game where you claim tiles by chaining multiplications.',
-          'The board has 36 number tiles. Each one is a product from the times tables.',
-          'Complete an exact line first, or be the last player left, and you win.'
+          'Claim tiles by chaining multiplication facts, then line them up.',
+          'The board has 36 tiles, one for every answer in the times tables.',
+          'Be the first to make an exact line, or the last player standing, and you win.'
         ],
-        example: 'With 2 players you need exactly 5 in a row, with 3 players 4, with 4 players 3. Across, down and diagonal all count. One extra tile does not count.'
+        example: 'An exact line is 5 in a row for 2 players, 4 for 3 players and 3 for 4 players. Any direction counts. One tile too many does not.'
       },
       {
-        title: 'Step 1: Set the mines',
+        title: 'Step 1: Place the mines',
         lines: [
-          'The first player taps a number on the keypad to start. The board does not change.',
-          'The next player taps a number too. The two numbers are multiplied and that tile turns into a black mine.',
-          'Set 1 mine with 2 players, 2 with 3 players, 3 with 4 players.',
-          'You can also choose "No mines" in Settings. Then the second player claims a tile right away.'
+          'The first player picks a number. Nothing happens on the board yet.',
+          'The next player picks a number too. Multiply the two, and the tile with the answer becomes a black mine.',
+          'You place 1 mine with 2 players, 2 with 3 players and 3 with 4 players.',
+          'Don\'t want mines? Turn them off in Settings, and the second player claims a tile right away.'
         ],
-        example: 'Example: A taps 9, B taps 5. 9 × 5 = 45, so 45 becomes a mine.'
+        example: 'Example: A picks 9 and B picks 5. 9 × 5 = 45, so 45 becomes a mine.'
       },
       {
-        title: 'Step 2: Chain and claim',
+        title: 'Step 2: Keep the chain going',
         lines: [
-          'After the mines are set, every move multiplies the number the last player tapped.',
-          'The product tile turns to your color. It is yours.',
-          'Tiles with a gold frame are your choices this turn and the others fade. Tap the keypad or the tile itself.',
-          'The first tap is only a preview: blue dotted tiles show what the next player could choose after your move. Tap the same number again to play it. Tap an empty area to cancel.',
-          'Each tap shows a big equation at the top left, such as 3 × 7 = 21. Say it out loud to remember it.'
+          'From here on, you always multiply by the number the last player picked.',
+          'The tile with the answer turns your color. It\'s yours now.',
+          'Gold tiles are the ones you can reach this turn. Tap the keypad or the tile itself.',
+          'Your first tap is just a preview. Dashed blue tiles show what the next player could reach. Tap the same number again to play it, or tap an empty spot to cancel.',
+          'Every move pops up as a big equation, like 3 × 7 = 21. Say it out loud and it sticks faster.'
         ],
-        example: 'Example: B just tapped 5. A taps 8, 5 × 8 = 40, and 40 is A\'s tile. Then B taps 3, 8 × 3 = 24, and 24 is B\'s tile.'
+        example: 'Example: B just picked 5. A picks 8, and 5 × 8 = 40, so A gets 40. Then B picks 3, and 8 × 3 = 24, so B gets 24.'
       },
       {
-        title: 'Step 3: Line up and knock out',
+        title: 'Step 3: Make a line',
         lines: [
-          'When someone completes an exact line, the player whose move set it up is out, and that player\'s tiles become empty again.',
-          'With one player fewer, the line needs one more tile.',
-          'The last player left wins. With 2 players, the first to get exactly 5 in a row wins.'
+          'When you make an exact line, the player before you is out, because their number set you up. Their tiles open up again.',
+          'With one player fewer, a line takes one more tile.',
+          'The last player standing wins. With 2 players, the first to get exactly 5 in a row wins.'
         ],
-        example: 'Example: with 4 players someone gets 3 in a row. The player before is out, 3 remain, and now 4 in a row is needed.'
+        example: 'Example: with 4 players, someone gets 3 in a row. The player before them is out. Now 3 players are left, and it takes 4 in a row.'
       },
       {
-        title: 'Black egg: forced onto a mine',
+        title: 'Stuck with the black egg',
         lines: [
-          'A "black egg" is a black mine. If the last number can reach no empty tile and only mines, you are stuck with the black egg.',
-          'You cannot skip or take another tile instead. You must tap the mine number, and then you are out.',
-          'Your tiles become empty again. If two or more players remain, play goes on and the line needs one more tile.',
-          'If one player is left, that player wins.'
+          'Sometimes every number you could pick lands on a mine, and no open tile is in reach. We call that getting stuck with the black egg.',
+          'You can\'t pass, and you can\'t steal a tile instead. You have to hit the mine, and you\'re out.',
+          'Your tiles open up again. If two or more players are left, the game goes on and a line takes one more tile.',
+          'If only one player is left, that player wins.'
         ],
-        example: 'Example: the last number is 1. Tiles 1 to 8 are taken and 9 is a mine, so the only move is 9 and you are out.'
+        example: 'Example: the last number is 1. Tiles 1 to 8 are taken and 9 is a mine. Your only move is 9, so you\'re out.'
       },
       {
-        title: 'No empty tile: Take one',
+        title: 'No open tiles? Steal one',
         lines: [
-          'If you can reach neither an empty tile nor a mine, you may take another player\'s tile or return to one of your own.',
-          'You cannot take the tile that was just claimed.',
-          'If taking a tile completes an exact line, it counts.'
+          'If you can\'t reach an open tile or a mine, you can steal another player\'s tile or go back to one of your own.',
+          'You can\'t take the tile that was just claimed.',
+          'If a steal completes an exact line, it counts.'
         ],
-        example: 'The message at the top will say you may take a tile, and the gold frames show which ones.'
+        example: 'The message at the top tells you when you can steal, and the gold tiles show you where.'
       },
       {
-        title: 'Buttons',
+        title: 'Handy controls',
         lines: [
-          'Undo: go back one move. Against the computer, it goes back to your own last move.',
-          'Replay board: play the same board again. New game: new board and mode.',
-          'Tap a round player token to open the palette and change its color. Settings at the top right holds mines, computer level, theme, sound, music and language. Rules opens this guide again.'
+          'Undo takes back one move. Against the computer, it goes back to your own last move.',
+          '"Replay board" starts over on the same board. "New game" gives you a new board and mode.',
+          'Tap a player to change their color. Mines, difficulty, theme, sound, music and language are all in Settings. Rules opens this guide again.'
         ],
-        example: 'You can also press keys 1 to 9, twice to play. Enter confirms and Esc cancels the preview.'
+        example: 'On a keyboard, press a number twice to play it. Enter confirms and Esc cancels.'
       }
     ]
   };
