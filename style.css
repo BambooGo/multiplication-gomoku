@@ -12,6 +12,9 @@
   --ink: #f3e8d2;
   --soft: #bdab8a;
   --gold: #d9ad55;
+  --logo: #e6cfa4;
+  --logo-cube: #0d0806;
+  --logo-line: #6b5236;
   --gold-soft: rgba(217, 173, 85, 0.35);
   --red: #ff4a3a;
   --pick: #f3c65a;
@@ -34,6 +37,9 @@
   --ink: #241911;
   --soft: #705d43;
   --gold: #9a6a10;
+  --logo: #2b1d14;
+  --logo-cube: #1f1611;
+  --logo-line: #1f1611;
   --gold-soft: rgba(154, 106, 16, 0.3);
   --red: #d01f1f;
   --pick: #d99a1c;
@@ -135,6 +141,56 @@ input:focus-visible {
   font-size: 1.75rem;
   letter-spacing: 0.12em;
   text-shadow: 0 2px 3px var(--shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 標誌：兩條龍是兩位玩家的顏色，方塊的底色和框線跟著深色、亮色走 */
+.logo-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.logo-cube {
+  fill: var(--logo-cube);
+  stroke: var(--logo-line);
+  stroke-width: 8;
+}
+
+.brand-mark {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 2px 2px var(--shadow));
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 6px 0 22px;
+}
+
+.logo-mark {
+  flex: none;
+  width: 148px;
+  height: 148px;
+  filter: drop-shadow(0 3px 3px var(--shadow));
+}
+
+.logo-word {
+  width: 236px;
+  min-width: 0;
+  fill: var(--logo);
+  filter: drop-shadow(0 3px 3px var(--shadow));
 }
 
 .top-actions {
@@ -1284,6 +1340,35 @@ html[lang="en"] .top h1 {
     letter-spacing: 0;
   }
 
+  .brand {
+    flex: 1 1 0;
+    gap: 6px;
+  }
+
+  /* 英文標題比較長，讓它自己折成兩行，按鈕才留在同一列 */
+  html[lang="en"] .top h1 {
+    line-height: 1.15;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .logo {
+    gap: 12px;
+    margin: 0 0 16px;
+  }
+
+  .logo-mark {
+    width: 30vw;
+    height: 30vw;
+  }
+
+  .logo-word {
+    width: 50vw;
+  }
+
   .top-actions {
     gap: 6px;
     flex-wrap: nowrap;
@@ -1292,5 +1377,12 @@ html[lang="en"] .top h1 {
   .top-actions .plain {
     padding-left: 8px;
     padding-right: 8px;
+  }
+}
+
+/* 很窄的手機：標題列只留文字，選玩法的畫面上已經有大標誌 */
+@media (max-width: 340px) {
+  .brand-mark {
+    display: none;
   }
 }
