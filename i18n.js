@@ -42,7 +42,7 @@
       'foot': '不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。'
     },
     hint: '點玩家方塊可以換顏色',
-    menuNow: function (mines, level) { return '目前是' + mines + '，電腦對手選「' + level + '」。要改請按右上角的「設定」。'; },
+    menuNow: function (mines, level) { return '目前：' + mines + '，電腦選' + level + '，按「設定」可以改'; },
     nameSets: {
       2: ['山海', '右左', '龍虎', '陰陽'],
       3: ['福祿壽', '智仁勇', '甲乙丙', '真善美'],
@@ -223,7 +223,7 @@
       'foot': 'Works offline and collects no data. Your colors and settings stay in this browser.'
     },
     hint: 'Tap a player to change their color',
-    menuNow: function (mines, level) { return 'Mines ' + mines.toLowerCase() + ', computer set to ' + level + '. You can change these in Settings.'; },
+    menuNow: function (mines, level) { return 'Mines ' + mines.toLowerCase() + ', computer set to ' + level + '. Change these in Settings.'; },
     nameSets: { 2: ['AB'], 3: ['ABC'], 4: ['ABCD'] },
     you: 'Me',
     pc: 'PC',
