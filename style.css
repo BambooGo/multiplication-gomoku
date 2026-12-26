@@ -1003,6 +1003,11 @@ main {
   cursor: pointer;
 }
 
+/* 四個選項依文字長短分寬度，英文的長字才放得下 */
+.opt-four label {
+  flex: 1 1 auto;
+}
+
 .opt input {
   position: absolute;
   opacity: 0;
