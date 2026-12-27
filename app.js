@@ -32,10 +32,12 @@
   var musicStarted = false;
   var minesOn = loadFlag('mg.mines');
   var prevOwner = null;
+  var armedByPress = false;   /* 目前的預覽是這一次按下去才出現的 */
   var preview = 0;      /* 按第一下時先預覽的數字，0 表示沒有在預覽 */
   var T = TEXT[lang];
   var stepIndex = 0;
   var pickTarget = 0;
+  var replayTurn = 0;   /* 第幾次播放跳出的動畫，太快連按時只播最後一次 */
 
   var $ = function (id) { return document.getElementById(id); };
   var elMenu = $('menu');
@@ -57,6 +59,8 @@
   var elLine = null;
   var cellCubes = [];
   var digitCubes = [];
+  var lastMark = null;    /* 站在上家數字上的小圖示 */
+  var lastMarkEv = null;
 
   /* ---------- 這台裝置上的小設定（只存顏色、深淺色、語言、音效、音樂和玩法設定） ---------- */
 
@@ -363,34 +367,41 @@
     game.history.push(before);
     game.ev = ev;
     render();
-    flash(ev);
-    showRelay(ev);
-    /* 落子：棋子彈一下，配上木頭的聲音 */
-    land(digitCubes[ev.digit].btn);
-    if (ev.cell >= 0) land(cellCubes[ev.cell].btn);
+    /* 跳出算式和上家的數字，落子的棋子彈一下，配上木頭的聲音 */
+    var moves = [flash(ev), [digitCubes[ev.digit].btn, 'land']];
+    if (ev.cell >= 0) moves.push([cellCubes[ev.cell].btn, 'land']);
+    if (showRelay(ev)) moves.push([elRelay, 'show']);
+    replay(moves);
     Sound.play(ev.type === 'first' ? 'tap' : ev.type === 'mine' ? 'mine' : ev.type === 'boom' ? 'boom' : ev.type === 'claim' ? 'place' : 'steal');
     if (game.s.over) Sound.play('win', 0.6);
     else if (ev.outReason === 'bridge') Sound.play('out', 0.5);
     maybePc();
   }
 
-  function land(btn) {
-    btn.classList.remove('land');
-    void btn.offsetWidth; /* 讓動畫重新開始 */
-    btn.classList.add('land');
+  /* 讓動畫從頭開始：先拿掉，等棋子變色的畫面出來了，下一格再加回去。當場重算版面的話，手機會頓一下 */
+  function replay(list) {
+    var each = function (what) {
+      for (var i = 0; i < list.length; i++) list[i][0].classList[what](list[i][1]);
+    };
+    var turn = ++replayTurn;
+    each('remove');
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (turn === replayTurn) each('add');
+      });
+    });
   }
 
   /* 畫面左上角跳出大大的數字或算式，幫忙把乘法記起來 */
   /* 換人出手時，在畫面正中間跳出上家出的數字；下一位是電腦就不用跳 */
   function showRelay(ev) {
     hideRelay();
-    if (game.s.over || isPcTurn()) return;
+    if (game.s.over || isPcTurn()) return false;
     setText($('relay-who'), T.relay(tag(ev.player)));
     var d = $('relay-digit');
     setText(d, String(ev.digit));
     paint(d, ev.player);
-    void elRelay.offsetWidth; /* 讓動畫重新開始 */
-    elRelay.classList.add('show');
+    return true;
   }
 
   function hideRelay() {
@@ -400,9 +411,7 @@
   function flash(ev) {
     setText(elFlashText, ev.type === 'first' ? String(ev.digit) : ev.prevDigit + ' × ' + ev.digit + ' = ' + ev.product);
     elFlashText.style.borderColor = colors[ev.player];
-    elFlash.classList.remove('show');
-    void elFlash.offsetWidth; /* 讓動畫重新開始 */
-    elFlash.classList.add('show');
+    return [elFlash, 'show'];
   }
 
   /* 兩段式落子：第一下是預覽，同一個數字再按一次才下子 */
@@ -503,28 +512,41 @@
     btn.style.setProperty('--ga', (83 + Math.random() * 6).toFixed(1) + 'deg');
     btn.style.setProperty('--gb', (92 + Math.random() * 5).toFixed(1) + 'deg');
     btn.style.setProperty('--warm', (Math.random() * 0.1).toFixed(3));
-    return { btn: btn, cube: cube, faces: faces, hasMine: hasMine };
+    return { btn: btn, cube: cube, faces: faces, hasMine: hasMine, front: -1, looks: [] };
+  }
+
+  /* 觸控裝置平常只畫看得到的正面，翻面的時候才把六個面都放出來（樣式在 style.css 的 turning） */
+  function showAllFaces(c) {
+    c.cube.classList.add('turning');
+    window.clearTimeout(c.turnTimer);
+    c.turnTimer = window.setTimeout(function () { c.cube.classList.remove('turning'); }, 900 + (parseInt(c.delay, 10) || 0));
   }
 
   function showCube(c, key, text, owner, marks) {
     var front = faceOf(owner);
     var players = game ? game.players : [];
-    c.cube.style.setProperty('--rx', FACE_ROT[front][0] + 'deg');
-    c.cube.style.setProperty('--ry', FACE_ROT[front][1] + 'deg');
+    if (c.front !== front) {
+      if (c.front >= 0) showAllFaces(c);
+      c.front = front;
+      c.cube.style.setProperty('--rx', FACE_ROT[front][0] + 'deg');
+      c.cube.style.setProperty('--ry', FACE_ROT[front][1] + 'deg');
+    }
     for (var k = 0; k < 6; k++) {
       var f = c.faces[k];
       var p = FACE_PLAYER[k];
       var cls = 'face ' + FACE_NAMES[k];
-      f.textContent = text;
+      var owned = p > 0 && players.indexOf(p) >= 0;
       if (k === 2 && c.hasMine) cls += ' mine';
-      if (p > 0 && players.indexOf(p) >= 0) {
-        cls += ' owned';
-        paint(f, p);
-      } else {
-        if (p > 0 || (k === 2 && !c.hasMine)) cls += ' spare';
-        unpaint(f);
-      }
-      if (k === front) cls += (marks || '');
+      if (owned) cls += ' owned';
+      else if (p > 0 || (k === 2 && !c.hasMine)) cls += ' spare';
+      if (k === front) cls += ' front' + (marks || '');
+      /* 這一面和上次一模一樣就跳過 */
+      var look = cls + '|' + text + '|' + (owned ? colors[p] : '');
+      if (c.looks[k] === look) continue;
+      c.looks[k] = look;
+      setText(f, text);
+      if (owned) paint(f, p);
+      else unpaint(f);
       f.className = cls;
     }
   }
@@ -535,11 +557,19 @@
     return T.tag(game.pc ? (id === game.pc ? 'pc' : 'you') : 'p', nameOf(id));
   }
 
+  /* 內容一樣就不要寫，瀏覽器才不用重算版面；手機上點起來會快很多 */
   function setText(el, text) {
-    el.textContent = text;
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function setAttr(el, name, value) {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
 
   function fillParagraphs(el, lines) {
+    var key = lines.join('\n');
+    if (el.filledWith === key) return;
+    el.filledWith = key;
     while (el.firstChild) el.removeChild(el.firstChild);
     for (var i = 0; i < lines.length; i++) {
       var p = document.createElement('p');
@@ -622,6 +652,23 @@
     return lines;
   }
 
+  /* 上家剛出的數字：棋子維持原木色，外面套上家顏色的框，上家的圖示站到數字上 */
+  function renderLastMark(ev) {
+    if (!ev) {
+      if (lastMark.parentNode) lastMark.parentNode.removeChild(lastMark);
+      lastMarkEv = null;
+      return;
+    }
+    var name = nameOf(ev.player);
+    setText(lastMark.firstChild, name);
+    lastMark.classList.toggle('wide', /^\w{2}/.test(name));
+    paint(lastMark.firstChild, ev.player);
+    lastMark.style.setProperty('--who', colors[ev.player]);
+    /* 換了一手才重新放上去，順便重播落下的動畫 */
+    if (lastMarkEv !== ev) digitCubes[ev.digit].btn.appendChild(lastMark);
+    lastMarkEv = ev;
+  }
+
   function render() {
     if (!game) return;
     var s = game.s;
@@ -662,7 +709,7 @@
       seat.classList.toggle('out', !alive);
       seat.classList.toggle('turn', id === current);
       seat.classList.toggle('champion', s.over && s.winner === id);
-      seat.setAttribute('aria-label', T.seatAria(nameOf(id), alive));
+      setAttr(seat, 'aria-label', T.seatAria(nameOf(id), alive));
     }
 
     /* 九宮格 */
@@ -672,8 +719,10 @@
       dc.btn.disabled = locked || !opt.legal[i];
       dc.btn.classList.toggle('pressed', pressed);
       dc.btn.classList.toggle('armed', preview === i);
-      showCube(dc, pressed ? 'p' + ev.player : 'n', String(i), pressed ? ev.player : 0, '');
+      setAttr(dc.btn, 'aria-label', pressed ? T.digitLast(i, nameOf(ev.player)) : String(i));
+      showCube(dc, 'n', String(i), 0, '');
     }
+    renderLastMark(ev);
 
     /* 三十六格 */
     var pick = {};
@@ -693,17 +742,19 @@
       var isNext = nextCells[i] === true && i !== chosenCell;
       var marks = (canPick ? ' pick' : '') + (ev && ev.cell === i ? ' last' : '') + (winAt >= 0 ? ' win' : '') + (i === chosenCell ? ' chosen' : '') + (isNext ? ' next' : '');
       /* 出局的人的地一顆一顆翻回空白；連線的棋子依序亮起 */
-      cc.cube.style.transitionDelay = was > 0 && o === 0 ? (cleared++ * 70) + 'ms' : '0ms';
-      cc.btn.style.setProperty('--i', String(winAt >= 0 ? winAt : 0));
+      var delay = was > 0 && o === 0 ? (cleared++ * 70) + 'ms' : '0ms';
+      if (cc.delay !== delay) cc.cube.style.transitionDelay = cc.delay = delay;
+      var order = String(winAt >= 0 ? winAt : 0);
+      if (cc.order !== order) cc.btn.style.setProperty('--i', cc.order = order);
       cc.btn.classList.toggle('won', winAt >= 0);
       if (winAt >= 0) lit.push(i);
       showCube(cc, s.board[i] + '|' + o, String(s.board[i]), o, marks);
       cc.btn.classList.toggle('pick', canPick);
       cc.btn.classList.toggle('dim', anyPick && !canPick && !isNext && o === 0);
       cc.btn.classList.toggle('dim-soft', anyPick && !canPick && !isNext && o !== 0);
-      cc.btn.disabled = !canPick;
-      cc.btn.dataset.digit = canPick ? String(pick[i]) : '';
-      cc.btn.setAttribute('aria-label', T.cellAria(s.board[i], o === E.MINE ? 'mine' : o > 0 ? 'owned' : 'empty', o > 0 ? nameOf(o) : '', canPick));
+      if (cc.btn.disabled === canPick) cc.btn.disabled = !canPick;
+      setAttr(cc.btn, 'data-digit', canPick ? String(pick[i]) : '');
+      setAttr(cc.btn, 'aria-label', T.cellAria(s.board[i], o === E.MINE ? 'mine' : o > 0 ? 'owned' : 'empty', o > 0 ? nameOf(o) : '', canPick));
     }
 
     prevOwner = s.owner.slice();
@@ -800,6 +851,10 @@
       showCube(digitCubes[i], 'n', String(i), 0, '');
     }
 
+    lastMark = span('last-mark');
+    lastMark.setAttribute('aria-hidden', 'true');
+    lastMark.appendChild(span('last-who'));
+
     var dots = $('step-dots');
     for (i = 0; i < T.steps.length; i++) dots.appendChild(document.createElement('span'));
 
@@ -821,14 +876,45 @@
       });
     }
 
+    /* 棋子按下去會往後縮，瀏覽器有時會把這一下點擊算到底板上，所以記住按下和放開的是哪一顆 */
+    var downBlock = null;
+    var upBlock = null;
+    var near = function (e) { return e.target.closest ? e.target.closest('.block') : null; };
+    var clicked = function (e) { return near(e) || (e.detail !== 0 && downBlock === upBlock ? downBlock : null); };
+    document.addEventListener('pointerdown', function (e) { downBlock = near(e); upBlock = null; }, true);
+    document.addEventListener('pointerup', function (e) { upBlock = near(e); }, true);
     var onBlock = function (e) {
-      var b = e.target.closest ? e.target.closest('.block') : null;
+      var b = clicked(e);
       if (!b || b.disabled) return;
+      /* 這一下在按下去的時候已經預覽過了，放開時不能又當成第二下（鍵盤按的 detail 是 0） */
+      if (armedByPress && e.detail !== 0) {
+        armedByPress = false;
+        return;
+      }
       var d = parseInt(b.dataset.digit, 10);
       if (d >= 1 && d <= 9) onDigit(d);
     };
-    elDigits.addEventListener('click', onBlock);
-    elBoard.addEventListener('click', onBlock);
+    /* 預覽在手指一碰到就出現，不等放開；下子仍然要放開才算 */
+    var onPress = function (e) {
+      armedByPress = false;
+      if (!e.isPrimary || e.button !== 0) return;
+      var b = near(e);
+      if (!b || b.disabled) return;
+      var d = parseInt(b.dataset.digit, 10);
+      if (!(d >= 1 && d <= 9) || d === preview) return;
+      onDigit(d);
+      armedByPress = preview === d;
+    };
+    /* 其實是要捲動畫面，就收回剛才的預覽 */
+    var onPressCancel = function () {
+      if (armedByPress) cancelPreview();
+      armedByPress = false;
+    };
+    [elDigits, elBoard].forEach(function (el) {
+      el.addEventListener('pointerdown', onPress);
+      el.addEventListener('pointercancel', onPressCancel);
+      el.addEventListener('click', onBlock);
+    });
     document.addEventListener('keydown', function (e) {
       if (!game || elRules.open || elPalette.open || elSettings.open || e.ctrlKey || e.altKey || e.metaKey) return;
       if (/^[1-9]$/.test(e.key)) onDigit(parseInt(e.key, 10));
@@ -843,7 +929,7 @@
     /* 點空白處（或不能選的方塊）就取消預覽 */
     document.addEventListener('click', function (e) {
       if (!preview) return;
-      var b = e.target.closest ? e.target.closest('.block') : null;
+      var b = clicked(e);
       if (b && !b.disabled) return;
       cancelPreview();
     });

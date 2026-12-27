@@ -91,6 +91,7 @@
     gStealHint: function (d, who) { return '接【' + d + '】乘不出空白格也乘不出地雷，' + who + '可以搶別人的地或回自己的地，上家剛佔的那格不能搶。'; },
     gNeed: function (count, need) { return count + ' 人玩要完成剛好 ' + need + ' 子連線（橫、縱或斜），才能淘汰搭橋給連線機會的上家。'; },
 
+    digitLast: function (d, who) { return d + '，上家' + who + '剛出的數字'; },
     seatAria: function (label, alive) { return '玩家' + label + (alive ? '' : '（出局）') + '，點一下換顏色'; },
     cellAria: function (value, state, owner, canPick) {
       return value + (state === 'mine' ? '，地雷' : state === 'owned' ? '，' + owner + '的地' : '，空格') + (canPick ? '，可以選' : '');
@@ -129,7 +130,7 @@
       {
         title: '第二步：接龍佔地',
         lines: [
-          '地雷設完後，每一手都接上家剛按的數字來乘。',
+          '地雷設完後，每一手都接上家剛按的數字來乘。上家的圖示會站在那個數字上。',
           '乘積那個方塊翻成你的顏色，就是你的地。',
           '金框的方塊是這一手可以選的，其他方塊會先變淡。按九宮格或直接點方塊都可以。',
           '按第一下只是預覽：藍色虛線標出你這樣下之後，下一位可以選哪些方塊。同一個數字再按一次才會下子。點空白處可以取消。',
@@ -268,6 +269,7 @@
     gStealHint: function (d, who) { return 'There is nothing open to reach from ' + d + ', and no mines either. ' + who + ' can steal a tile or go back to one of ' + their(who) + ' own, just not the one that was just taken.'; },
     gNeed: function (count, need) { return 'With ' + count + ' players, get exactly ' + need + ' in a row, in any direction, to knock out the player before you.'; },
 
+    digitLast: function (d, who) { return d + ', just played by ' + who; },
     seatAria: function (label, alive) { return 'Player ' + label + (alive ? '' : ' (out)') + ', tap to change color'; },
     cellAria: function (value, state, owner, canPick) {
       return value + (state === 'mine' ? ', mine' : state === 'owned' ? ', owned by ' + owner : ', open') + (canPick ? ', in reach' : '');
@@ -306,7 +308,7 @@
       {
         title: 'Step 2: Keep the chain going',
         lines: [
-          'From here on, you always multiply by the number the last player picked.',
+          'From here on, you always multiply by the number the last player picked. Their icon sits on that number.',
           'The tile with the answer turns your color. It\'s yours now.',
           'Gold tiles are the ones you can reach this turn. Tap the keypad or the tile itself.',
           'Your first tap is just a preview. Dashed blue tiles show what the next player could reach. Tap the same number again to play it, or tap an empty spot to cancel.',
