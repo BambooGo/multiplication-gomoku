@@ -13,7 +13,9 @@
   --soft: #bdab8a;
   --gold: #d9ad55;
   --logo: #e6cfa4;
-  --logo-cube: #0d0806;
+  --logo-cube: #38271e;
+  --logo-ink: #f0e5cf;
+  --logo-edge: #6b5236;
   --logo-line: #6b5236;
   --gold-soft: rgba(217, 173, 85, 0.35);
   --red: #ff4a3a;
@@ -38,7 +40,9 @@
   --soft: #705d43;
   --gold: #9a6a10;
   --logo: #2b1d14;
-  --logo-cube: #1f1611;
+  --logo-cube: #f0e5cf;
+  --logo-ink: #1f1510;
+  --logo-edge: transparent;
   --logo-line: #1f1611;
   --gold-soft: rgba(154, 106, 16, 0.3);
   --red: #d01f1f;
@@ -150,7 +154,7 @@ input:focus-visible {
   min-width: 0;
 }
 
-/* 標誌：兩條龍是兩位玩家的顏色，方塊的底色和框線跟著深色、亮色走 */
+/* 標誌：深色畫面是咖啡色方塊配米白的龍，有細框；亮色畫面反過來，米白方塊配深色的龍，不要框 */
 .logo-defs {
   position: absolute;
   width: 0;
@@ -160,8 +164,19 @@ input:focus-visible {
 
 .logo-cube {
   fill: var(--logo-cube);
-  stroke: var(--logo-line);
+  stroke: var(--logo-edge);
   stroke-width: 8;
+}
+
+.lg-left,
+.lg-right,
+.lg-crown,
+.lg-bead,
+.lg-collar,
+.lg-sleeve,
+.lg-jade,
+.lg-small {
+  fill: var(--logo-ink);
 }
 
 .brand-mark {
@@ -520,10 +535,12 @@ main {
   to { filter: brightness(1.16); }
 }
 
+/* 下一手的框：白底上面走亮藍虛線，裡面再壓一圈深藍細線。
+   棋子被佔地變成深色或藍色的時候，白底和深藍線各撐住一邊的對比，框不會被吃掉 */
 .face.next {
-  outline: 3px dashed #0d4fa8;
-  outline-offset: -6px;
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55), inset 0 0 0 12px rgba(13, 79, 168, 0.2);
+  outline: 3px dashed #0b57d0;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 7px #ffffff, inset 0 0 0 9px #06224f, 0 0 8px 1px rgba(11, 87, 208, 0.55);
 }
 
 .face.next:not(.owned):not(.mine) {
@@ -664,21 +681,33 @@ main {
   opacity: 0.4;
 }
 
-/* 上家剛出的數字：上家顏色的框，加上站在數字上的上家圖示 */
+/* 上家剛出的數字：格子裡面靠下緣一條上家顏色的橫槓，加上站在數字上的上家圖示。
+   不用整圈的框，才不會和預覽的金框、下一手的藍框混在一起 */
 .last-mark {
   position: absolute;
-  inset: -4px;
+  inset: 0;
   z-index: 3;
-  border: 4px solid var(--who);
-  border-radius: 11px;
-  box-shadow: 0 0 0 1px rgba(255, 244, 220, 0.85), inset 0 0 0 1px rgba(255, 244, 220, 0.85);
   pointer-events: none;
+}
+
+/* 橫槓外面包一圈米白細邊和一點陰影，木頭色和變暗的時候都看得到；離數字留一點距離 */
+.last-mark::before {
+  content: "";
+  position: absolute;
+  left: 17%;
+  right: 17%;
+  bottom: calc(var(--key) * 0.09);
+  height: max(4px, calc(var(--key) * 0.085));
+  border-radius: 3px;
+  background: var(--who);
+  box-shadow: 0 0 0 1px rgba(255, 244, 220, 0.95), 0 1px 3px rgba(0, 0, 0, 0.6);
+  animation: marklanding 0.35s ease-out;
 }
 
 .last-who {
   position: absolute;
-  top: -17px;
-  right: -13px;
+  top: -21px;
+  right: -17px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1260,14 +1289,8 @@ main {
   }
 
   /* 數字排成一列時，圖示站在數字正上方，用小尖角指著數字 */
-  .last-mark {
-    inset: -3px;
-    border-width: 3px;
-    border-radius: 9px;
-  }
-
   .last-who {
-    top: -24px;
+    top: -27px;
     right: auto;
     left: 50%;
     width: 22px;
@@ -1284,7 +1307,7 @@ main {
   .last-mark::after {
     content: "";
     position: absolute;
-    top: -5px;
+    top: -8px;
     left: 50%;
     margin-left: -6px;
     border: 6px solid transparent;
@@ -1365,6 +1388,7 @@ main {
   }
 
   .last-who,
+  .last-mark::before,
   .block.land .tilt,
   .block.land::after,
   .cell.won .tilt {
@@ -1734,4 +1758,95 @@ html[lang="en"] .intro-name {
   .play .intro-mark *, .play .intro-word *, .play .intro-side { animation: none !important; }
   .play .intro-side { visibility: hidden; }
   .play .intro-stage { animation: intro-show 0.5s ease-out both; }
+}
+
+/* ---------- 開局換棋的提示列：不蓋棋盤、沒有遮罩 ---------- */
+.swap-bar {
+  width: 100%;
+  padding: 10px 12px 12px;
+  color: var(--ebony-ink);
+  background:
+    linear-gradient(160deg, rgba(8, 5, 3, 0.5), rgba(8, 5, 3, 0.72)),
+    var(--ebony-tex) 0 0 / 900px 900px;
+  border: 1px solid rgba(217, 173, 85, 0.55);
+  border-radius: 12px;
+  box-shadow: 0 5px 12px var(--shadow);
+  text-align: center;
+  /* 各階段的文字長短不同，固定高度，下面的數字鍵才不會跟著上下移動 */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 7.6em;
+  position: relative;
+  z-index: 26;
+}
+
+.swap-bar[hidden] {
+  display: none;
+}
+
+.swap-text {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* 詢問要不要換棋時的遮罩：擋住其他操作，棋盤和提示列浮在上面，棋盤不變暗 */
+.swap-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(5, 3, 2, 0.62);
+}
+
+.swap-mask[hidden] {
+  display: none;
+}
+
+body.swap-asking #board {
+  position: relative;
+  z-index: 26;
+}
+
+/* 剩餘次數是輔助資訊：小字、淡色、沒有框 */
+.swap-left {
+  margin-left: 0.6em;
+  color: rgba(243, 232, 210, 0.55);
+  font-size: 0.8rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.swap-left:empty {
+  display: none;
+}
+
+.swap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.swap-actions .plain {
+  min-width: 88px;
+}
+
+/* 手機和平板：提示列放在畫面最下面，蓋在換棋時用不到的數字鍵上，棋盤完整露出 */
+@media (max-width: 980px) {
+  .swap-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 26;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(var(--key) * 1.9 + 62px);
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 22px var(--shadow), inset 0 0 0 4px var(--ebony-3), inset 0 0 0 5px rgba(217, 173, 85, 0.35);
+  }
 }
