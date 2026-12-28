@@ -1,12 +1,10 @@
-/* 九九乘法接龍五子棋：中文與英文的介面文字 */
+/* 九九乘法接龍五子棋：中文、英文與日文的介面文字 */
 (function () {
   'use strict';
 
   var zh = {
     htmlLang: 'zh-Hant',
     title: '九九乘法接龍五子棋',
-    other: 'English',
-    otherAria: 'Switch to English',
     statics: {
       'btn-settings': '設定',
       'btn-settings-close': '完成',
@@ -30,10 +28,10 @@
       'mines-on': '設地雷',
       'mines-off': '不設地雷',
       'level-title': '電腦對手',
-      'level-easy': '簡單',
-      'level-normal': '普通',
-      'level-hard': '困難',
-      'level-marshal': '元帥',
+      'level-easy': '生手',
+      'level-normal': '熟手',
+      'level-hard': '達人',
+      'level-marshal': '隱士',
       'btn-rule': '看規則',
       'intro-skip': '略過',
       'btn-same': '此局重玩',
@@ -49,8 +47,8 @@
     menuNow: function (mines, level) { return '目前：' + mines + '，電腦選' + level + '，按「設定」可以改'; },
     nameSets: {
       2: ['山海', '龍虎', '陰陽', '日月'],
-      3: ['福祿壽', '智仁勇', '甲乙丙', '真善美'],
-      4: ['春夏秋冬', '東南西北', '士農工商']
+      3: ['福祿壽', '智仁勇', '甲乙丙', '真善美', '松竹梅', '雪月花'],
+      4: ['春夏秋冬', '東南西北', '士農工商', '花鳥風月']
     },
     you: '你',
     pc: '💻',
@@ -111,7 +109,7 @@
     undoBack: '回到上一步',
     undoWith: function (who, prod) { return who + prod + ' 可悔棋'; },
 
-    stepCount: function (i, n) { return '規則說明　第 ' + i + ' 頁，共 ' + n + ' 頁'; },
+    stepCount: function (i, n) { return '規則說明　' + i + ' / ' + n; },
     next: '下一步',
     startPlay: '開始玩',
     skip: '跳過',
@@ -197,8 +195,6 @@
   var en = {
     htmlLang: 'en',
     title: 'Multiplication Chain Gomoku',
-    other: '中文',
-    otherAria: '切換成中文',
     statics: {
       'btn-settings': 'Settings',
       'btn-settings-close': 'Done',
@@ -222,10 +218,10 @@
       'mines-on': 'On',
       'mines-off': 'Off',
       'level-title': 'Computer',
-      'level-easy': 'Easy',
-      'level-normal': 'Normal',
-      'level-hard': 'Hard',
-      'level-marshal': 'Marshal',
+      'level-easy': 'Novice',
+      'level-normal': 'Skilled',
+      'level-hard': 'Expert',
+      'level-marshal': 'Hermit',
       'btn-rule': 'Rules',
       'intro-skip': 'Skip',
       'btn-same': 'Replay board',
@@ -376,6 +372,191 @@
     ]
   };
 
+  /* 日文也不是逐句翻，是照日本玩家習慣的講法寫的：連線叫「目」，悔棋叫「待った」 */
+  var ja = {
+    htmlLang: 'ja',
+    title: '九九しりとり五目並べ',
+    statics: {
+      'btn-settings': '設定',
+      'btn-settings-close': '完了',
+      'settings-note': '地雷の設定は次の対局から、それ以外はすぐに反映されます。',
+      'theme-title': '画面',
+      'theme-dark': 'ダーク',
+      'theme-light': 'ライト',
+      'sound-title': '効果音',
+      'music-title': 'BGM',
+      'on': 'オン',
+      'off': 'オフ',
+      'btn-palette-default': '色を元に戻す',
+      'btn-palette-close': '閉じる',
+      'menu-title': '遊び方を選ぶ',
+      'mode-pc-first': 'コンピュータと対戦（後手）',
+      'mode-you-first': 'コンピュータと対戦（先手）',
+      'mode-2': '2人で遊ぶ',
+      'mode-3': '3人で遊ぶ',
+      'mode-4': '4人で遊ぶ',
+      'mines-title': '地雷',
+      'mines-on': 'あり',
+      'mines-off': 'なし',
+      'level-title': 'コンピュータ',
+      'level-easy': '見習い',
+      'level-normal': '腕利き',
+      'level-hard': '達人',
+      'level-marshal': '隠者',
+      'btn-rule': 'ルール',
+      'intro-skip': 'スキップ',
+      'btn-same': 'もう一度',
+      'btn-tune': '入れ替え',
+      'btn-guide': 'ガイド',
+      'guide-title': '対局ガイド',
+      'guide-close': '閉じる',
+      'btn-new': '新しい対局',
+      'btn-prev': '戻る',
+      'foot': 'オフラインで動き、データは集めません。色や設定はこのブラウザにだけ保存されます。'
+    },
+    hint: 'プレイヤーの駒をタップすると色を変えられます',
+    menuNow: function (mines, level) { return '現在：地雷' + mines + '、コンピュータは「' + level + '」。「設定」で変更できます'; },
+    nameSets: {
+      2: ['山海', '竜虎', '陰陽', '日月'],
+      3: ['松竹梅', '雪月花', '甲乙丙', '真善美'],
+      4: ['春夏秋冬', '東西南北', '花鳥風月']
+    },
+    you: '私',
+    pc: '💻',
+    tag: function (kind, label) { return kind === 'you' ? 'あなた' : kind === 'pc' ? 'コンピュータ' : '【' + label + '】'; },
+
+    paletteTitle: function (who) { return who + 'の色を選ぶ'; },
+    paletteTaken: function (who) { return ' ' + who; },
+    paletteNames: ['ミストブルー', 'スレートブルー', 'レイクグリーン', 'セージグリーン', 'モスグリーン', 'マスタード', 'テラコッタ', 'ココアブラウン', 'ドライローズ', 'ワインレッド', 'プラム', '藤色'],
+
+    relay: function (who) { return who + 'が出したのは'; },
+    pcThinking: 'コンピュータが考えています',
+    bannerFirst: function (who, mines) { return who + 'の番です。数字キーを押して' + (mines ? '地雷を置きましょう' : 'しりとりを始めましょう'); },
+    bannerPreview: function (who, d, prod) { return who + '：もう一度 ' + d + ' を押すと' + (prod ? ' ' + prod + ' に置きます' : '、この数字で始めます') + '。青い点線は次の人が選べるマスです'; },
+    bannerBomb: function (who) { return who + 'は「黒たまご」。地雷を踏んで脱落です'; },
+    bannerSteal: function (who) { return who + 'はマスを奪うか、自分のマスに戻れます（取られたばかりのマスは除く）'; },
+    bannerPlay: function (who, d, mines) { return who + 'の番です。前の人の ' + d + ' に掛ける数字を選んで' + (mines ? '地雷を置きましょう' : 'マスを取りましょう'); },
+
+    winLatent: function (w, n) { return w + 'の勝ちです。人数が減って、ちょうど ' + n + ' 目並びになりました'; },
+    winMine: function (out, w) { return out + 'が地雷を踏んで脱落。' + w + 'の勝ちです'; },
+    winLine: function (w, n) { return w + 'が ' + n + ' 目並べて勝ちました'; },
+    outMine: function (out) { return out + 'が地雷を踏んで脱落しました'; },
+    outBridge: function (p, n, out) { return p + 'が ' + n + ' 目並べ、' + out + 'が脱落しました'; },
+
+    eqNone: 'まだ誰も打っていません',
+    eqFirst: function (who, d) { return who + 'が最初に ' + d + ' を出しました'; },
+
+    gStartNoMines: function (total) { return total + ' 人で対局、今回は地雷なしです。数字キーから好きな数字を選んで始めましょう。次の人がその数字に掛け算をして、答えのマスを取ります。'; },
+    gAfterFirstNoMines: function (d) { return '最初の数字【' + d + '】に掛ける数字を選びましょう。答えのマスがあなたのものになります。'; },
+    gStart: function (total) { return total + ' 人で対局するので、先に黒い地雷を ' + (total - 1) + ' 個置きます。数字キーから数字を選びましょう。その数字と次の人の数字を掛けた答えのマスが、黒い地雷になります。'; },
+    gPick: '金色の枠のマスが、この手で選べる場所です。1回目のタップは下見で、青い点線が次の人の選べるマスを示します。同じ数字をもう一度押すと確定、何もないところをタップすると取り消しです。数字キーでもマスでも操作でき、キーボードの 1〜9 も使えます。',
+    gOver: '対局終了です。「もう一度」で同じ盤面をやり直すか、「新しい対局」で盤面と遊び方を変えられます。',
+    gLatent: function (w) { return '脱落者が出ると、必要な並びが 1 目増えます。' + w + 'は並べすぎていた列が、ちょうどの長さになりました。'; },
+    gAfterFirst: function (d) { return '最初の数字【' + d + '】に掛ける数字を選びましょう。答えのマスが黒い地雷になります。'; },
+    gMoreMines: function (prod, left, d) { return '【' + prod + '】が地雷になりました。あと ' + left + ' 個です。【' + d + '】から続けて掛けましょう。'; },
+    gMinesDone: function (d) { return '地雷を置き終わりました。ここからはマスの取り合いです。前の人の【' + d + '】に掛ける数字を選びましょう。地雷になる数字は選べません。'; },
+    gBoom: function (out, count, need) { return out + 'が地雷を踏んで脱落し、取っていたマスは空きに戻りました。残り ' + count + ' 人、ここからはちょうど ' + need + ' 目並べます。'; },
+    gStole: function (p, from, prod) { return p + 'が' + from + 'のマス【' + prod + '】を奪いました。'; },
+    gReturned: function (p, prod) { return p + 'が自分のマス【' + prod + '】に戻りました。'; },
+    gLast: function (prev, d, prod) { return '前の数字は【' + prev + '】、続いて【' + d + '】。答えは【' + prod + '】です。'; },
+    gBridge: function (out, p, n, count, need) { return out + 'の数字で' + p + 'が ' + n + ' 目並べたため、' + out + 'は脱落です。残り ' + count + ' 人、ここからはちょうど ' + need + ' 目並べます。'; },
+    gBombHint: function (d, who) { return '【' + d + '】に何を掛けても空きマスには届かず、地雷にしかなりません。これが「黒たまご」です。' + who + 'は地雷の数字を押して脱落します。'; },
+    gStealHint: function (d, who) { return '【' + d + '】に何を掛けても、空きマスにも地雷にも届きません。' + who + 'はほかの人のマスを奪うか、自分のマスに戻れます。取られたばかりのマスは奪えません。'; },
+    gNeed: function (count, need) { return count + ' 人のときは、縦・横・斜めのどれかでちょうど ' + need + ' 目並べると、その手のきっかけを作った前の人を脱落させられます。'; },
+
+    digitLast: function (d, who) { return d + '、' + who + 'が直前に出した数字'; },
+    seatAria: function (label, alive) { return 'プレイヤー' + label + (alive ? '' : '（脱落）') + '、タップで色を変更'; },
+    cellAria: function (value, state, owner, canPick) {
+      return value + (state === 'mine' ? '、地雷' : state === 'owned' ? '、' + owner + 'のマス' : '、空き') + (canPick ? '、選べます' : '');
+    },
+    deck: function (who) { return '次は' + who + 'の番です'; },
+    undo: '待った',
+    tuneBanner: function (on, left) { return !on ? '始める前に【入れ替え】でマスを交換できます' : left >= 3 ? '好きな2マスをタップして入れ替えます。3回までできます。［完了］でいつでも終了' : '入れ替えはあと ' + left + ' 回'; },
+    tuneDone: '完了',
+    tuneStart: '対局開始',
+    tuneWaitPc: 'この対局はコンピュータが先手です。準備ができたら【対局開始】を押してください。',
+    swapCellAria: function (value, picked) { return value + (picked ? '、選択中。もう一度押すと取り消し' : '、入れ替えできます'); },
+    swapGuide: ['盤面の数字は毎回ランダムに並びます。あなたとコンピュータは同じ盤面を使います。', '好きな2マスをタップすると位置が入れ替わります。同じマスを2回タップすると取り消しです。入れ替えは3回まで。3回目が終わると自動で終了し、【完了】でいつでも終えられます。'],
+    undoBack: '1手戻す',
+    undoWith: function (who, prod) { return '待った（' + prod + '）'; },
+
+    stepCount: function (i, n) { return 'ルール説明　' + i + ' / ' + n; },
+    next: '次へ',
+    startPlay: '遊ぶ',
+    skip: 'スキップ',
+    close: '閉じる',
+
+    steps: [
+      {
+        title: 'どんなゲーム？',
+        lines: [
+          '九九のかけ算をしりとりのようにつないでマスを取り、一列に並べるゲームです。',
+          '盤面には 36 個の数字のマスがあり、どれも九九の答えです。',
+          '最初に「ちょうど」の数で並べた人、または最後まで残った人の勝ちです。'
+        ],
+        example: '2人なら 5 目、3人なら 4 目、4人なら 3 目をちょうど並べます。縦・横・斜めのどれでもかまいませんが、1 目でも多いと数えません。'
+      },
+      {
+        title: 'ステップ1：地雷を置く',
+        lines: [
+          '最初の人が数字キーで数字を1つ選びます。盤面はまだ変わりません。',
+          '次の人も数字を1つ選びます。2つの数字を掛けた答えのマスが、黒い地雷になります。',
+          '地雷は2人なら 1 個、3人なら 2 個、4人なら 3 個です。',
+          '右上の「設定」で地雷を「なし」にすると、最初の人が数字を出したあと、次の人からすぐにマスを取り始めます。'
+        ],
+        example: '例：Aさんが 9、Bさんが 5 を押すと、9 × 5 = 45。45 が地雷になります。'
+      },
+      {
+        title: 'ステップ2：かけ算をつないでマスを取る',
+        lines: [
+          '地雷を置き終わったら、毎回、前の人が押した数字に掛け算をします。前の人のアイコンがその数字の上に乗っています。',
+          '答えのマスがあなたの色に変わり、あなたのマスになります。',
+          '金色の枠のマスが、この手で選べる場所です。それ以外のマスは薄く表示されます。数字キーでもマスでも選べます。',
+          '1回目のタップは下見です。その手を打ったあと次の人が選べるマスを、青い点線で示します。同じ数字をもう一度押すと確定です。何もないところをタップすると取り消せます。',
+          '数字を押すたびに、画面の左上に 3 × 7 = 21 のような大きな式が出ます。声に出して読むと覚えやすくなります。'
+        ],
+        example: '例：Bさんが 5 を押したあと、Aさんが 8 を押すと 5 × 8 = 40。40 はAさんのマスです。続いてBさんが 3 を押すと 8 × 3 = 24。24 はBさんのマスです。'
+      },
+      {
+        title: 'ステップ3：並べて、前の人を脱落させる',
+        lines: [
+          'だれかがちょうどの数で並べると、その手のきっかけを作った前の人が脱落し、その人のマスはすべて空きに戻ります。',
+          '人数が1人減ると、必要な並びが 1 目増えます。',
+          '最後の1人になった人が勝ちです。2人のときは、先に 5 目並べた人がそのまま勝ちです。'
+        ],
+        example: '例：4人のとき、だれかが 3 目並べると前の人が脱落して3人になり、ここからは 4 目並べます。'
+      },
+      {
+        title: '黒たまご：地雷を踏むしかない',
+        lines: [
+          '黒たまごとは黒い地雷のことです。前の人の数字に何を掛けても空きマスに届かず、地雷にしかならないとき、「黒たまご」になります。',
+          'パスはできず、マスを奪うこともできません。地雷になる数字を押して、脱落します。',
+          '脱落した人のマスは、すべて空きに戻ります。2人以上残っていれば対局は続き、必要な並びが 1 目増えます。',
+          '残りが1人になったら、その人の勝ちです。'
+        ],
+        example: '例：前の人が 1 を押しました。1 から 8 はすべて取られていて、9 は地雷です。押せるのは 9 だけなので、黒たまごで脱落です。'
+      },
+      {
+        title: '取れるマスがないとき：マスを奪う',
+        lines: [
+          '空きマスにも地雷にも届かないときは、ほかの人のマスを奪うか、自分のマスに戻ることができます。',
+          '前の人が取ったばかりのマスは奪えません。',
+          '奪ったマスでちょうど並べば、それも有効です。'
+        ],
+        example: 'このとき、画面の上に「マスを奪うか、自分のマスに戻れます」と表示され、金色の枠が奪えるマスを示します。'
+      },
+      {
+        title: 'ボタンの使い方',
+        lines: [
+          '待った：1手戻します。コンピュータと対戦しているときは、自分の前の手まで戻ります。',
+          'もう一度：同じ盤面でやり直します。新しい対局：盤面と遊び方を変えます。',
+          '丸いプレイヤーの駒をタップするとパレットが開き、色を変えられます。右上の「設定」では、地雷、コンピュータの強さ、ダークとライト、効果音、BGM、言語を変えられます。「ルール」でこの説明をもう一度見られます。'
+        ],
+        example: 'キーボードの 1〜9 も使えます。同じ数字を2回押すと確定です。Enter で確定、Esc で下見を取り消します。'
+      }
+    ]
+  };
+
   window.MG = window.MG || {};
-  window.MG.TEXT = { zh: zh, en: en };
+  window.MG.TEXT = { zh: zh, en: en, ja: ja };
 })();

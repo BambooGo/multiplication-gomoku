@@ -871,8 +871,11 @@ main {
   background: rgba(5, 3, 2, 0.72);
 }
 
+/* 右邊留位置給語言選單 */
 .step-count {
   margin: 0 0 2px;
+  padding-right: 122px;
+  white-space: nowrap;
   color: var(--ebony-gold);
   font-size: 0.9rem;
   letter-spacing: 0.1em;
@@ -1429,6 +1432,33 @@ html[lang="en"] .top h1 {
   letter-spacing: 0.02em;
 }
 
+/* 日文：內文用日文黑體，標題用明朝體（標楷體沒有假名） */
+html[lang="ja"] body,
+html[lang="ja"] h2 {
+  font-family: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif;
+}
+
+html[lang="ja"] .top h1,
+html[lang="ja"] .seat {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  font-weight: 700;
+}
+
+html[lang="ja"] .top h1 {
+  letter-spacing: 0.04em;
+}
+
+/* 日文沒有空格，照詞斷行；橫幅和標題兩行排平均，才不會最後一行只剩一個字 */
+html[lang="ja"] body {
+  word-break: auto-phrase;
+}
+
+html[lang="ja"] .banner,
+html[lang="ja"] h2,
+html[lang="ja"] .menu-now {
+  text-wrap: balance;
+}
+
 /* 電腦玩家是圖示，放大一點才看得清楚 */
 .seat.icon {
   font-size: 2rem;
@@ -1447,12 +1477,35 @@ html[lang="en"] .top h1 {
   letter-spacing: 0;
 }
 
+/* 規則視窗右上角：地球圖示加語言選單 */
 .lang-in-rules {
   position: absolute;
   top: 14px;
   right: 16px;
-  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 1rem;
+}
+
+.lang-in-rules select {
+  padding: 4px 8px;
   font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 360px) {
+  .step-count {
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* 選單展開後的清單，跟著深色或亮色 */
+.lang-in-rules option {
+  color: var(--ink);
+  background: var(--panel);
 }
 
 .top-actions .plain {
@@ -1474,6 +1527,11 @@ html[lang="en"] .top h1 {
 
   html[lang="en"] .top h1 {
     font-size: clamp(0.8rem, 3.7vw, 1rem);
+    letter-spacing: 0;
+  }
+
+  html[lang="ja"] .top h1 {
+    font-size: clamp(0.85rem, 4.2vw, 1.15rem);
     letter-spacing: 0;
   }
 
@@ -1811,6 +1869,12 @@ html[lang="en"] .intro-name {
   visibility: hidden;
 }
 
+/* 還沒按【微調】時右邊沒有按鈕，文字就用整個橫幅的寬度；高度照舊由上面兩樣撐住 */
+.banner.tune.wait .banner-text {
+  grid-area: 1 / 1 / 2 / 3;
+  text-align: center;
+}
+
 .banner-btn[hidden],
 .actions .plain[hidden] {
   display: none;
@@ -1851,6 +1915,11 @@ html[lang="en"] .intro-name {
 
   .table {
     gap: 8px;
+  }
+
+  /* 細長的手機：程式量出多的空位，把這一塊往下移到中間 */
+  body.playing .table {
+    margin-top: var(--lift, 0px);
   }
 
   .field {

@@ -93,7 +93,7 @@
     return { digit: pick, score: best };
   }
 
-  /* level：easy 簡單、normal 普通、hard 困難、marshal 元帥（在 marshal.js）。回傳要按的數字 */
+  /* level：easy 生手、normal 熟手、hard 達人、marshal 隱士（在 marshal.js）。回傳要按的數字 */
   function choose(state, level, rnd) {
     var random = rnd || Math.random;
     if (state.over || state.queue.length !== 2) return 0;
@@ -111,7 +111,7 @@
     if (level === 'normal') {
       return bestAtDepth(state, me, opp, moves, 3, { nodes: 0, deadline: 0 }).digit;
     }
-    /* 困難：在時間內一層一層加深 */
+    /* 達人：在時間內一層一層加深 */
     var clock = { nodes: 0, deadline: Date.now() + 350 };
     var result = bestAtDepth(state, me, opp, moves, 2, { nodes: 0, deadline: 0 });
     for (var depth = 3; depth <= 12; depth++) {

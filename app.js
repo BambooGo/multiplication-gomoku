@@ -64,6 +64,8 @@
   /* 手機和平板的排法：九宮格固定在下面，棋盤照剩下的高度縮放，戰況指引點了才打開 */
   var mqCompact = window.matchMedia('(max-width: 980px)');
   var fitCell = 0;
+  var fitLift = 0;
+  var tuneH = 0;
   var fitQueued = false;
   var fitSig = '';
   var refitTimer = 0;
@@ -189,8 +191,9 @@
     } catch (err) {
       v = null;
     }
-    if (v === 'zh' || v === 'en') return v;
-    return /^zh/i.test(String(window.navigator.language || 'zh')) ? 'zh' : 'en';
+    if (v === 'zh' || v === 'en' || v === 'ja') return v;
+    var nav = String(window.navigator.language || 'zh');
+    return /^zh/i.test(nav) ? 'zh' : /^ja/i.test(nav) ? 'ja' : 'en';
   }
 
   function applyLang() {
@@ -203,8 +206,7 @@
       var text = T.statics[nodes[i].getAttribute('data-i18n')];
       if (typeof text === 'string') setText(nodes[i], text);
     }
-    setText($('btn-lang-rules'), T.other);
-    $('btn-lang-rules').setAttribute('aria-label', T.otherAria);
+    $('lang-rules').value = lang;
     $('btn-guide-close').setAttribute('aria-label', T.statics['guide-close']);
     fitCell = 0;
     markChoice('lang', lang);
@@ -218,8 +220,10 @@
     render();
   }
 
-  function toggleLang() {
-    lang = lang === 'zh' ? 'en' : 'zh';
+  /* 規則視窗右上角的語言選單 */
+  function pickLang(e) {
+    var v = e.target.value;
+    lang = v === 'en' || v === 'ja' ? v : 'zh';
     save('mg.lang', lang);
     applyLang();
   }
@@ -385,6 +389,16 @@
     if (sw) setText(elTuneDone, waitPc ? T.tuneStart : T.tuneDone);
     setText(elBannerSize, sw ? T.tuneBanner(true, SWAP_MAX) : '');
     elBanner.classList.toggle('tune', !!sw);
+    elBanner.classList.toggle('wait', !!sw && !on && !waitPc);
+    /* 小螢幕：微調結束後橫幅維持同樣的高度，開始下棋時棋盤才不會往上跳 */
+    if (sw) {
+      elBanner.style.minHeight = '';
+      tuneH = mqCompact.matches ? elBanner.offsetHeight : 0;
+    } else if (tuneH && mqCompact.matches) {
+      elBanner.style.minHeight = tuneH + 'px';
+    } else {
+      elBanner.style.minHeight = '';
+    }
   }
 
   function startTune() {
@@ -452,9 +466,12 @@
     var root = document.documentElement;
     if (!game || !mqCompact.matches) {
       if (root.style.getPropertyValue('--cell')) root.style.removeProperty('--cell');
+      if (root.style.getPropertyValue('--lift')) root.style.removeProperty('--lift');
       fitCell = 0;
+      fitLift = 0;
       return false;
     }
+    var fresh = !fitCell;
     var padBox = elPad.getBoundingClientRect();
     var padH = Math.round(padBox.height) + 'px';
     if (root.style.getPropertyValue('--pad-h') !== padH) root.style.setProperty('--pad-h', padH);
@@ -466,14 +483,28 @@
     /* 棋子變小以後，旁邊的東西可能跟著換行，所以量完再確認一次 */
     for (var k = 0; k < 4; k++) {
       var cur = cellCubes[0].btn.offsetWidth;
-      var room = elPad.getBoundingClientRect().top - (elActions.getBoundingClientRect().bottom + window.pageYOffset) - 8;
+      var room = freeRoom();
       var want = Math.floor(Math.max(26, Math.min(92, byWidth, cur + room / 6)));
       if (fitCell && want >= fitCell) break;
       fitCell = want;
       root.style.setProperty('--cell', want + 'px');
       changed = true;
     }
+    /* 棋子已經受寬度限制、下面還有空位時（細長的手機），把橫幅到按鈕列這一塊往下移到中間。
+       一局當中只在空位不夠時才往回收，棋盤才不會上下移動 */
+    var free = freeRoom();
+    var lift = fresh ? Math.max(0, Math.floor(free / 2)) : Math.min(fitLift, Math.max(0, Math.floor(free)));
+    if (lift !== fitLift) {
+      fitLift = lift;
+      root.style.setProperty('--lift', lift + 'px');
+      changed = true;
+    }
     return changed;
+  }
+
+  /* 按鈕列到九宮格之間還空多少（不算已經往下移的那一段） */
+  function freeRoom() {
+    return elPad.getBoundingClientRect().top - elActions.getBoundingClientRect().bottom - 8 + fitLift;
   }
 
   /* 平常等畫面排好再量，才不會讓點擊頓一下 */
@@ -491,6 +522,8 @@
     window.clearTimeout(refitTimer);
     refitTimer = window.setTimeout(function () {
       fitCell = 0;
+      tuneH = 0;
+      elBanner.style.minHeight = '';
       if (game && fit()) drawLine(lineCells);
     }, 250);
   }
@@ -1041,7 +1074,7 @@
     bindChoice('mines', minesOn ? 'on' : 'off', function (v) { minesOn = v !== 'off'; });
     bindChoice('level', level, function (v) { if (LEVELS.indexOf(v) >= 0) level = v; });
     bindChoice('theme', theme, function (v) { theme = v === 'light' ? 'light' : 'dark'; applyTheme(); });
-    bindChoice('lang', lang, function (v) { lang = v === 'en' ? 'en' : 'zh'; applyLang(); });
+    bindChoice('lang', lang, function (v) { lang = v === 'en' || v === 'ja' ? v : 'zh'; applyLang(); });
     bindChoice('sound', soundOn ? 'on' : 'off', function (v) { soundOn = v !== 'off'; applySound(); Sound.play('tap'); });
     bindChoice('music', musicOn ? 'on' : 'off', function (v) { musicOn = v !== 'off'; musicStarted = true; Sound.setMusic(musicOn); });
     $('btn-settings').addEventListener('click', openSettings);
@@ -1155,7 +1188,7 @@
         closeRules();
       }
     });
-    $('btn-lang-rules').addEventListener('click', toggleLang);
+    $('lang-rules').addEventListener('change', pickLang);
     document.addEventListener('click', startMusicOnce, true);
 
     /* 換顏色 */

@@ -108,7 +108,11 @@
   </main>
 
   <dialog id="rules" class="rules" aria-labelledby="step-title">
-    <button type="button" id="btn-lang-rules" class="plain ghost lang-in-rules">English</button>
+    <label class="lang-in-rules"><span aria-hidden="true">🌐</span><select id="lang-rules" class="plain ghost" aria-label="語言 Language">
+      <option value="zh">中文</option>
+      <option value="en">English</option>
+      <option value="ja">日本語</option>
+    </select></label>
     <p id="step-count" class="step-count"></p>
     <h2 id="step-title"></h2>
     <div id="step-body" class="step-body"></div>
@@ -133,10 +137,10 @@
     </fieldset>
     <fieldset class="opt opt-four">
       <legend data-i18n="level-title">電腦對手</legend>
-      <label><input type="radio" name="level" value="easy"><span data-i18n="level-easy">簡單</span></label>
-      <label><input type="radio" name="level" value="normal"><span data-i18n="level-normal">普通</span></label>
-      <label><input type="radio" name="level" value="hard"><span data-i18n="level-hard">困難</span></label>
-      <label><input type="radio" name="level" value="marshal"><span data-i18n="level-marshal">元帥</span></label>
+      <label><input type="radio" name="level" value="easy"><span data-i18n="level-easy">生手</span></label>
+      <label><input type="radio" name="level" value="normal"><span data-i18n="level-normal">熟手</span></label>
+      <label><input type="radio" name="level" value="hard"><span data-i18n="level-hard">達人</span></label>
+      <label><input type="radio" name="level" value="marshal"><span data-i18n="level-marshal">隱士</span></label>
     </fieldset>
     <fieldset class="opt">
       <legend data-i18n="theme-title">畫面</legend>
@@ -157,6 +161,7 @@
       <legend>語言 Language</legend>
       <label><input type="radio" name="lang" value="zh"><span>中文</span></label>
       <label><input type="radio" name="lang" value="en"><span>English</span></label>
+      <label><input type="radio" name="lang" value="ja"><span>日本語</span></label>
     </fieldset>
     <p class="settings-note" data-i18n="settings-note">地雷從下一局開始生效，其他馬上生效。</p>
     <div class="step-actions">
