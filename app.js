@@ -37,7 +37,7 @@
   var T = TEXT[lang];
   var stepIndex = 0;
   var pickTarget = 0;
-  var SWAP_MAX = 3;     /* 開局換棋最多幾次 */
+  var SWAP_MAX = 3;     /* 開局微調最多換幾次 */
   var replayTurn = 0;   /* 第幾次播放跳出的動畫，太快連按時只播最後一次 */
 
   var $ = function (id) { return document.getElementById(id); };
@@ -54,8 +54,10 @@
   var elRules = $('rules');
   var elPalette = $('palette');
   var elSettings = $('settings');
-  var elSwap = $('swap');
-  var elSwapMask = $('swap-mask');
+  var elBannerText = $('banner-text');
+  var elBannerSize = $('banner-size');
+  var elTune = $('btn-tune');
+  var elTuneDone = $('btn-tune-done');
   var elFlash = $('flash');
   var elFlashText = $('flash-text');
   var elRelay = $('relay');
@@ -320,7 +322,7 @@
     return sets[game.nameSet % sets.length].charAt(order.indexOf(id));
   }
 
-  function start(mode, board, mines) {
+  function start(mode, board, mines, nameSet) {
     var order = ORDERS[mode];
     if (!order) return;
     var withMines = typeof mines === 'boolean' ? mines : minesOn;
@@ -329,7 +331,8 @@
       mode: mode,
       pc: mode === 'pc-first' || mode === 'you-first' ? PC_ID : 0,
       players: order.slice().sort(),
-      nameSet: Math.floor(Math.random() * 4),
+      /* 此局重玩沿用同一組稱呼 */
+      nameSet: typeof nameSet === 'number' ? nameSet : Math.floor(Math.random() * 12),
       board: useBoard,
       mines: withMines,
       s: E.newGame(useBoard, order, withMines ? order.length - 1 : 0),
@@ -345,46 +348,39 @@
     elTable.hidden = false;
     document.body.classList.add('playing');
     Sound.unlock();
+    /* 和電腦玩：出第一手之前可以按【微調】換棋；此局重玩沿用同一個棋盤，也可以再微調 */
+    if (game.pc) game.swap = { left: SWAP_MAX, pick: -1, on: false };
     render();
-    /* 和電腦玩的新局，先問要不要換棋；此局重玩用的是同一個棋盤，不再問 */
-    if (game.pc && !board) askSwap();
-    else maybePc();
+    maybePc();
   }
 
-  /* ---------- 開局換棋：和電腦玩的新局，開始前可以交換任意兩顆棋子的位置，最多三次 ---------- */
+  /* ---------- 開局微調：和電腦玩，出第一手之前可以交換任意兩顆棋子的位置，最多三次 ---------- */
 
-  /* 換棋的提示列：放在棋盤旁邊（手機是畫面最下面），不蓋住棋盤。
-     詢問的時候多一層遮罩擋住其他操作，棋盤浮在遮罩上面，看得清楚；選「是」之後遮罩拿掉，可以連續換 */
-  function renderSwapBar(sw) {
-    var asking = !!sw && sw.stage === 'ask';
-    elSwap.hidden = !sw;
-    elSwapMask.hidden = !asking;
-    document.body.classList.toggle('swap-asking', asking);
-    if (!sw) return;
-    setText($('swap-msg'), asking ? T.swapAsk : T.swapHint);
-    setText($('swap-left'), asking ? '' : T.swapLeft(sw.left));
-    $('btn-swap-yes').hidden = !asking;
-    setText($('btn-swap-yes'), asking ? T.swapYes : '');
-    setText($('btn-swap-no'), asking ? T.swapNo : T.swapEndBtn);
+  /* game.swap 還在，表示第一手還沒出；on 是正在微調。
+     【微調】在棋盤下方；微調中，上方橫幅的右邊是【完成微調】。電腦先下的局，橫幅右邊是【開始對局】 */
+  function renderTune(sw) {
+    var on = !!sw && sw.on;
+    var waitPc = !!sw && !on && isPcTurn();
+    elTune.hidden = !sw || on;
+    /* 還能微調的期間，橫幅照最長的那句話留高度、右邊的按鈕也先佔位置，
+       進出微調和換棋的時候橫幅才不會忽高忽低、把棋盤推著跑 */
+    elTuneDone.hidden = !sw;
+    elTuneDone.classList.toggle('spacer', !!sw && !on && !waitPc);
+    elTuneDone.disabled = !(on || waitPc);
+    if (sw) setText(elTuneDone, waitPc ? T.tuneStart : T.tuneDone);
+    setText(elBannerSize, sw ? T.tuneBanner(true, SWAP_MAX) : '');
+    elBanner.classList.toggle('tune', !!sw);
   }
 
-  function askSwap() {
-    game.swap = { left: SWAP_MAX, pick: -1, stage: 'ask' };
+  function startTune() {
+    if (!game || !game.swap || game.swap.on) return;
+    game.swap.on = true;
+    preview = 0;
+    Sound.play('page');
     render();
   }
 
-  /* 提示列的回答：yes 是「是」，否則是「否」或「結束換棋」 */
-  function answerSwap(yes) {
-    if (!game || !game.swap) return;
-    if (yes && game.swap.stage === 'ask') {
-      game.swap.stage = 'pick';
-      render();
-    } else {
-      endSwap();
-    }
-  }
-
-  /* 換棋結束：清掉選取和提示，正式開始，輪到電腦就讓電腦下 */
+  /* 微調結束（或電腦先下的局按了開始）：清掉選取和提示，輪到電腦就讓電腦下 */
   function endSwap() {
     if (!game || !game.swap) return;
     game.swap = null;
@@ -394,7 +390,7 @@
 
   function onSwapCell(at) {
     var sw = game && game.swap;
-    if (!sw || sw.stage !== 'pick' || sw.left <= 0) return;
+    if (!sw || !sw.on || sw.left <= 0) return;
     if (sw.pick < 0) {
       sw.pick = at;
       Sound.play('page');
@@ -416,7 +412,7 @@
     game.s = E.newGame(board, order, game.mines ? order.length - 1 : 0);
     sw.pick = -1;
     sw.left--;
-    /* 換完不打斷，可以接著換；第三次換完自動結束，直接開始 */
+    /* 換完不打斷，可以接著換；第三次換完自動結束 */
     if (sw.left <= 0) game.swap = null;
     Sound.play('place');
     render();
@@ -426,9 +422,6 @@
 
   function toMenu() {
     if (game) game.token = {};
-    elSwap.hidden = true;
-    elSwapMask.hidden = true;
-    document.body.classList.remove('swap-asking');
     game = null;
     elTable.hidden = true;
     elMenu.hidden = false;
@@ -498,8 +491,11 @@
 
   /* 兩段式落子：第一下是預覽，同一個數字再按一次才下子 */
   function onDigit(digit) {
-    if (!game || game.swap || game.busy || game.s.over || isPcTurn()) return;
+    if (!game || game.busy || game.s.over || isPcTurn()) return;
+    if (game.swap && game.swap.on) return;
     if (!E.options(game.s).legal[digit]) return;
+    /* 一按數字就是開始下棋，【微調】收起來，到下一局或重玩才再出現 */
+    game.swap = null;
     if (preview !== digit) {
       preview = digit;
       Sound.play('page');
@@ -539,7 +535,7 @@
   }
 
   function undo() {
-    if (!game || game.busy || game.swap) return;
+    if (!game || game.busy || (game.swap && game.swap.on)) return;
     var i = undoTarget();
     if (i < 0) return;
     var snap = game.history[i];
@@ -664,7 +660,7 @@
   function bannerText(opt) {
     var s = game.s;
     var who = tag(s.queue[0]);
-    if (game.swap) return T.swapBanner(game.swap.pick >= 0 ? s.board[game.swap.pick] : 0);
+    if (game.swap) return T.tuneBanner(game.swap.on, game.swap.left);
     if (isPcTurn()) return T.pcThinking;
     if (preview) return T.bannerPreview(who, preview, s.lastDigit ? s.lastDigit * preview : 0);
     if (opt.mode === 'first') return T.bannerFirst(who, s.minesLeft > 0);
@@ -702,7 +698,8 @@
     var count = s.queue.length;
     var need = E.needFor(count);
     var lines = [];
-    if (game.swap) return T.swapGuide.slice();
+    if (game.swap && game.swap.on) return T.swapGuide.slice();
+    if (game.swap) return [T.swapGuide[0], isPcTurn() ? T.tuneWaitPc : (s.minesLeft > 0 ? T.gStart(total) : T.gStartNoMines(total))];
     if (!ev) {
       lines.push(s.minesLeft > 0 ? T.gStart(total) : T.gStartNoMines(total));
       lines.push(T.gPick);
@@ -760,9 +757,9 @@
     var ev = game.ev;
     var opt = E.options(s);
     var sw = game.swap;
-    var swapping = !!sw && sw.stage === 'pick';
-    var locked = game.busy || s.over || !!sw;
-    var current = s.over || sw ? 0 : s.queue[0];
+    var swapping = !!sw && sw.on;
+    var locked = game.busy || s.over || swapping;
+    var current = s.over || swapping ? 0 : s.queue[0];
     var i;
 
     /* 預覽：先在複本上下這一手，看下一位可以選哪些格子 */
@@ -852,8 +849,8 @@
       elBanner.hidden = true;
     } else {
       elBanner.hidden = false;
-      setText(elBanner, bannerText(opt));
-      /* 換棋是玩家在動手，用玩家的顏色 */
+      setText(elBannerText, bannerText(opt));
+      /* 微調是玩家在動手，用玩家的顏色 */
       paint(elBanner, sw ? game.players.filter(function (p) { return p !== game.pc; })[0] : current);
     }
     var note = noticeText();
@@ -872,8 +869,8 @@
       elDeck.hidden = true;
     }
 
-    renderSwapBar(sw);
-    var canUndo = !game.busy && !sw && undoTarget() >= 0;
+    renderTune(sw);
+    var canUndo = !game.busy && !swapping && undoTarget() >= 0;
     elUndo.disabled = !canUndo;
     if (canUndo && s.over) setText(elUndo, T.undoBack);
     else if (canUndo && ev && ev.product) setText(elUndo, T.undoWith(tag(ev.player), ev.product));
@@ -975,8 +972,8 @@
     var onBlock = function (e) {
       var b = clicked(e);
       if (!b || b.disabled) return;
-      /* 開局換棋：點的是棋盤上的哪一顆 */
-      if (game && game.swap) {
+      /* 開局微調：點的是棋盤上的哪一顆 */
+      if (game && game.swap && game.swap.on) {
         for (var at = 0; at < 36; at++) if (cellCubes[at].btn === b) onSwapCell(at);
         return;
       }
@@ -991,7 +988,7 @@
     /* 預覽在手指一碰到就出現，不等放開；下子仍然要放開才算 */
     var onPress = function (e) {
       armedByPress = false;
-      if (!e.isPrimary || e.button !== 0 || (game && game.swap)) return;
+      if (!e.isPrimary || e.button !== 0 || (game && game.swap && game.swap.on)) return;
       var b = near(e);
       if (!b || b.disabled) return;
       var d = parseInt(b.dataset.digit, 10);
@@ -1010,13 +1007,13 @@
       el.addEventListener('click', onBlock);
     });
     document.addEventListener('keydown', function (e) {
-      /* 換棋時按 Esc：有選到棋子就先取消選取，否則等於「否」或「結束換棋」 */
-      if (game && game.swap && e.key === 'Escape' && !elRules.open && !elPalette.open && !elSettings.open) {
+      /* 微調時按 Esc：有選到棋子就先取消選取，否則等於「完成微調」 */
+      if (game && game.swap && game.swap.on && e.key === 'Escape' && !elRules.open && !elPalette.open && !elSettings.open) {
         if (game.swap.pick >= 0) { game.swap.pick = -1; render(); }
-        else answerSwap(false);
+        else endSwap();
         return;
       }
-      if (!game || game.swap || elRules.open || elPalette.open || elSettings.open || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!game || (game.swap && game.swap.on) || elRules.open || elPalette.open || elSettings.open || e.ctrlKey || e.altKey || e.metaKey) return;
       if (/^[1-9]$/.test(e.key)) onDigit(parseInt(e.key, 10));
       else if (e.key === 'Enter' && preview) { e.preventDefault(); onDigit(preview); }
       else if (e.key === 'Escape') cancelPreview();
@@ -1035,10 +1032,10 @@
     });
 
     elUndo.addEventListener('click', undo);
-    $('btn-swap-yes').addEventListener('click', function () { answerSwap(true); });
-    $('btn-swap-no').addEventListener('click', function () { answerSwap(false); });
+    elTune.addEventListener('click', startTune);
+    elTuneDone.addEventListener('click', endSwap);
     $('btn-same').addEventListener('click', function () {
-      if (game) start(game.mode, game.board, game.mines);
+      if (game) start(game.mode, game.board, game.mines, game.nameSet);
     });
     $('btn-new').addEventListener('click', toMenu);
     $('btn-rule').addEventListener('click', function () { openRules(); });

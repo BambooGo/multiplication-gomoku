@@ -71,15 +71,7 @@
 
     <section id="table" class="table" hidden>
       <div class="side">
-        <p id="banner" class="banner" role="status" aria-live="polite"></p>
-
-        <div id="swap" class="swap-bar" role="group" aria-live="polite" hidden>
-          <p class="swap-text"><span id="swap-msg"></span><span id="swap-left" class="swap-left"></span></p>
-          <div class="swap-actions">
-            <button type="button" id="btn-swap-no" class="plain"></button>
-            <button type="button" id="btn-swap-yes" class="plain strong"></button>
-          </div>
-        </div>
+        <div id="banner" class="banner" role="status" aria-live="polite"><span id="banner-size" class="banner-size" aria-hidden="true"></span><span id="banner-text" class="banner-text"></span><button type="button" id="btn-tune-done" class="plain strong banner-btn" hidden></button></div>
 
         <div class="pad">
           <button type="button" class="seat seat-n" id="seat-4" data-player="4"></button>
@@ -93,6 +85,7 @@
           <button type="button" id="btn-undo" class="plain">悔棋</button>
           <button type="button" id="btn-same" class="plain" data-i18n="btn-same">此局重玩</button>
           <button type="button" id="btn-new" class="plain" data-i18n="btn-new">開創新局</button>
+          <button type="button" id="btn-tune" class="plain" data-i18n="btn-tune" hidden>微調</button>
         </div>
       </div>
 
@@ -110,8 +103,6 @@
       </div>
     </section>
   </main>
-
-  <div id="swap-mask" class="swap-mask" hidden></div>
 
   <dialog id="rules" class="rules" aria-labelledby="step-title">
     <button type="button" id="btn-lang-rules" class="plain ghost lang-in-rules">English</button>
