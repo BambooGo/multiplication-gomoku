@@ -19,7 +19,8 @@
     var chars = 0;
     for (var i = 0; i < from.length; i++) {
       var name = from[i].getAttribute('class') || '';
-      if (!wanted(name)) continue;
+      // lg-lite 是首頁在手機寬度才用的簡化版，動畫用不到
+      if (name === 'lg-lite' || !wanted(name)) continue;
       var part = from[i].cloneNode(true);
       if (name === 'lg-bead') part.setAttribute('class', name + ' n' + (++beads));
       if (name === 'lg-ch') part.setAttribute('class', name + ' n' + (++chars));
