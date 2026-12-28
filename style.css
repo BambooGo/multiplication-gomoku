@@ -1006,14 +1006,13 @@ main {
   top: 50%;
   z-index: 29;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 18px 30px 26px;
-  background: rgba(18, 12, 9, 0.86);
+  gap: 12px;
+  padding: 8px 12px 10px 18px;
+  background: rgba(18, 12, 9, 0.94);
   border: 1px solid var(--ebony-gold);
-  border-radius: 22px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1022,26 +1021,27 @@ main {
 
 .relay-who {
   color: var(--ebony-ink);
-  font-size: clamp(1.25rem, 4.4vmin, 1.9rem);
+  font-size: clamp(1.05rem, 3.6vmin, 1.4rem);
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* 一顆大大的有色數字棋 */
+/* 一顆有色的數字棋。整個提示緊貼在棋盤下緣的下面，不蓋住棋盤（位置由 app.js 的 showRelay 決定） */
 .relay-digit {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(120px, 30vmin, 220px);
-  height: clamp(120px, 30vmin, 220px);
+  flex: none;
+  width: clamp(46px, 11vmin, 62px);
+  height: clamp(46px, 11vmin, 62px);
   background-image:
     linear-gradient(150deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.18)),
     repeating-linear-gradient(86deg, rgba(40, 22, 6, 0.12) 0 2px, rgba(40, 22, 6, 0) 2px 9px, rgba(40, 22, 6, 0.06) 9px 11px, rgba(40, 22, 6, 0) 11px 23px);
   border: 1px solid rgba(40, 22, 6, 0.7);
   border-radius: 16%;
-  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.45), inset 0 4px 0 rgba(255, 255, 255, 0.35), inset 0 -8px 0 rgba(0, 0, 0, 0.18);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.18);
   font-family: Arial, "Microsoft JhengHei", sans-serif;
-  font-size: clamp(5rem, 21vmin, 9.6rem);
+  font-size: clamp(1.9rem, 7.4vmin, 2.6rem);
   font-weight: 700;
   line-height: 1;
   text-shadow: 0 -2px 2px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(255, 255, 255, 0.25);

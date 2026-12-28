@@ -541,7 +541,7 @@
   }
 
   /* 畫面左上角跳出大大的數字或算式，幫忙把乘法記起來 */
-  /* 換人出手時，在畫面正中間跳出上家出的數字；下一位是電腦就不用跳 */
+  /* 換人出手時，在棋盤下面跳出上家出的數字，不蓋住棋盤；下一位是電腦就不用跳 */
   function showRelay(ev) {
     hideRelay();
     if (game.s.over || isPcTurn()) return false;
@@ -549,6 +549,10 @@
     var d = $('relay-digit');
     setText(d, String(ev.digit));
     paint(d, ev.player);
+    /* 緊貼在棋盤下緣的下面（放大的那一下也算進去） */
+    var at = elBoard.getBoundingClientRect();
+    elRelay.style.left = Math.round(at.left + at.width / 2) + 'px';
+    elRelay.style.top = Math.round(at.bottom + elRelay.offsetHeight * 0.53 + 6) + 'px';
     return true;
   }
 
