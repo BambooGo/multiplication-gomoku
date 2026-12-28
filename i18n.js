@@ -38,6 +38,9 @@
       'intro-skip': '略過',
       'btn-same': '此局重玩',
       'btn-tune': '微調',
+      'btn-guide': '指引',
+      'guide-title': '戰況指引',
+      'guide-close': '關閉',
       'btn-new': '開創新局',
       'btn-prev': '上一步',
       'foot': '不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。'
@@ -45,7 +48,7 @@
     hint: '點玩家方塊可以換顏色',
     menuNow: function (mines, level) { return '目前：' + mines + '，電腦選' + level + '，按「設定」可以改'; },
     nameSets: {
-      2: ['山海', '右左', '龍虎', '陰陽'],
+      2: ['山海', '龍虎', '陰陽', '日月'],
       3: ['福祿壽', '智仁勇', '甲乙丙', '真善美'],
       4: ['春夏秋冬', '東南西北', '士農工商']
     },
@@ -227,6 +230,9 @@
       'intro-skip': 'Skip',
       'btn-same': 'Replay board',
       'btn-tune': 'Adjust',
+      'btn-guide': 'Guide',
+      'guide-title': 'What just happened',
+      'guide-close': 'Close',
       'btn-new': 'New game',
       'btn-prev': 'Back',
       'foot': 'Works offline and collects no data. Your colors and settings stay in this browser.'

@@ -58,6 +58,16 @@
   var elBannerSize = $('banner-size');
   var elTune = $('btn-tune');
   var elTuneDone = $('btn-tune-done');
+  var elPad = document.querySelector('.pad');
+  var elActions = document.querySelector('.actions');
+  var elGuideBtn = $('btn-guide');
+  /* 手機和平板的排法：九宮格固定在下面，棋盤照剩下的高度縮放，戰況指引點了才打開 */
+  var mqCompact = window.matchMedia('(max-width: 980px)');
+  var fitCell = 0;
+  var fitQueued = false;
+  var fitSig = '';
+  var refitTimer = 0;
+  var lineCells = [];
   var elFlash = $('flash');
   var elFlashText = $('flash-text');
   var elRelay = $('relay');
@@ -195,6 +205,8 @@
     }
     setText($('btn-lang-rules'), T.other);
     $('btn-lang-rules').setAttribute('aria-label', T.otherAria);
+    $('btn-guide-close').setAttribute('aria-label', T.statics['guide-close']);
+    fitCell = 0;
     markChoice('lang', lang);
     renderMenuNow();
     if (pickTarget) renderPalette();
@@ -347,6 +359,9 @@
     elMenu.hidden = true;
     elTable.hidden = false;
     document.body.classList.add('playing');
+    setGuide(false);
+    fitCell = 0;
+    fitSig = '';
     Sound.unlock();
     /* 和電腦玩：出第一手之前可以按【微調】換棋；此局重玩沿用同一個棋盤，也可以再微調 */
     if (game.pc) game.swap = { left: SWAP_MAX, pick: -1, on: false };
@@ -426,6 +441,64 @@
     elTable.hidden = true;
     elMenu.hidden = false;
     document.body.classList.remove('playing');
+    setGuide(false);
+  }
+
+  /* ---------- 小螢幕：整個對局放進一個畫面 ---------- */
+
+  /* 量出橫幅、棋盤、按鈕列和下面九宮格之間還差多少，換算成棋子的大小。
+     一局當中只縮不放，棋盤才不會跟著提示文字的長短忽大忽小；開新局或視窗大小改變時重新算 */
+  function fit() {
+    var root = document.documentElement;
+    if (!game || !mqCompact.matches) {
+      if (root.style.getPropertyValue('--cell')) root.style.removeProperty('--cell');
+      fitCell = 0;
+      return false;
+    }
+    var padBox = elPad.getBoundingClientRect();
+    var padH = Math.round(padBox.height) + 'px';
+    if (root.style.getPropertyValue('--pad-h') !== padH) root.style.setProperty('--pad-h', padH);
+    var cs = window.getComputedStyle(elBoard);
+    var gap = parseFloat(cs.columnGap) || 0;
+    var edge = (parseFloat(cs.paddingLeft) || 0) * 2 + (parseFloat(cs.borderLeftWidth) || 0) * 2;
+    var byWidth = (elTable.clientWidth - edge - gap * 5) / 6;
+    var changed = false;
+    /* 棋子變小以後，旁邊的東西可能跟著換行，所以量完再確認一次 */
+    for (var k = 0; k < 4; k++) {
+      var cur = cellCubes[0].btn.offsetWidth;
+      var room = elPad.getBoundingClientRect().top - (elActions.getBoundingClientRect().bottom + window.pageYOffset) - 8;
+      var want = Math.floor(Math.max(26, Math.min(92, byWidth, cur + room / 6)));
+      if (fitCell && want >= fitCell) break;
+      fitCell = want;
+      root.style.setProperty('--cell', want + 'px');
+      changed = true;
+    }
+    return changed;
+  }
+
+  /* 平常等畫面排好再量，才不會讓點擊頓一下 */
+  function fitLater() {
+    if (fitQueued) return;
+    fitQueued = true;
+    window.requestAnimationFrame(function () {
+      fitQueued = false;
+      if (fit()) drawLine(lineCells);
+    });
+  }
+
+  /* 轉向或系統列收起時，瀏覽器有時要過一下才給出最後的大小，所以隔一會兒再重新算一次 */
+  function refitSoon() {
+    window.clearTimeout(refitTimer);
+    refitTimer = window.setTimeout(function () {
+      fitCell = 0;
+      if (game && fit()) drawLine(lineCells);
+    }, 250);
+  }
+
+  function setGuide(open) {
+    open = !!open && !!game && mqCompact.matches;
+    document.body.classList.toggle('guide-open', open);
+    elGuideBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
   /* ---------- 出手 ---------- */
@@ -842,7 +915,8 @@
     }
 
     prevOwner = s.owner.slice();
-    drawLine(lit.length === winCells.length ? winCells : []);
+    lineCells = lit.length === winCells.length ? winCells : [];
+    drawLine(lineCells);
 
     /* 文字 */
     if (s.over) {
@@ -872,9 +946,19 @@
     renderTune(sw);
     var canUndo = !game.busy && !swapping && undoTarget() >= 0;
     elUndo.disabled = !canUndo;
-    if (canUndo && s.over) setText(elUndo, T.undoBack);
-    else if (canUndo && ev && ev.product) setText(elUndo, T.undoWith(tag(ev.player), ev.product));
-    else setText(elUndo, T.undo);
+    /* 小螢幕的按鈕列要排在同一列，悔棋只寫兩個字，完整的說明留給朗讀 */
+    var undoLong = canUndo && s.over ? T.undoBack : canUndo && ev && ev.product ? T.undoWith(tag(ev.player), ev.product) : T.undo;
+    setText(elUndo, mqCompact.matches ? T.undo : undoLong);
+    setAttr(elUndo, 'aria-label', undoLong);
+    /* 出局的通知、下一位的提示出現或消失時，版面高度會變，當場量；其他時候等畫面排好再量 */
+    var sig = (elNotice.hidden ? '0' : '1') + (elDeck.hidden ? '0' : '1') + (elBanner.hidden ? '0' : '1');
+    if (!fitCell || sig !== fitSig) {
+      if (fit()) drawLine(lineCells);
+      if (!fitSig && mqCompact.matches) refitSoon();
+    } else {
+      fitLater();
+    }
+    fitSig = sig;
   }
 
   /* 畫一條線貫穿連線的棋子 */
@@ -925,7 +1009,13 @@
     elLine.className = 'win-line';
     elLine.hidden = true;
     elBoard.appendChild(elLine);
-    window.addEventListener('resize', function () { if (game) render(); });
+    window.addEventListener('resize', function () {
+      if (!mqCompact.matches) setGuide(false);
+      fitCell = 0;
+      fitSig = '';
+      if (game) render();
+    });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (game && mqCompact.matches) refitSoon(); });
     for (i = 1; i <= 9; i++) {
       var digit = document.createElement('button');
       digit.type = 'button';
@@ -1007,6 +1097,7 @@
       el.addEventListener('click', onBlock);
     });
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && document.body.classList.contains('guide-open')) { setGuide(false); return; }
       /* 微調時按 Esc：有選到棋子就先取消選取，否則等於「完成微調」 */
       if (game && game.swap && game.swap.on && e.key === 'Escape' && !elRules.open && !elPalette.open && !elSettings.open) {
         if (game.swap.pick >= 0) { game.swap.pick = -1; render(); }
@@ -1026,6 +1117,7 @@
     /* 點空白處（或不能選的方塊）就取消預覽 */
     document.addEventListener('click', function (e) {
       if (!preview) return;
+      if (e.target.closest && e.target.closest('#btn-guide, #info, #guide-mask')) return;
       var b = clicked(e);
       if (b && !b.disabled) return;
       cancelPreview();
@@ -1033,6 +1125,9 @@
 
     elUndo.addEventListener('click', undo);
     elTune.addEventListener('click', startTune);
+    elGuideBtn.addEventListener('click', function () { setGuide(!document.body.classList.contains('guide-open')); });
+    $('btn-guide-close').addEventListener('click', function () { setGuide(false); });
+    $('guide-mask').addEventListener('click', function () { setGuide(false); });
     elTuneDone.addEventListener('click', endSwap);
     $('btn-same').addEventListener('click', function () {
       if (game) start(game.mode, game.board, game.mines, game.nameSet);

@@ -175,8 +175,14 @@ input:focus-visible {
 .lg-collar,
 .lg-sleeve,
 .lg-jade,
+.lg-lite,
 .lg-small {
   fill: var(--logo-ink);
+}
+
+/* 刻製版的帝王細節（五串共九顆）：平常不畫，手機寬度的首頁標誌才用，見最後面 */
+.lg-lite {
+  display: none;
 }
 
 .brand-mark {
@@ -734,9 +740,10 @@ main {
   font-size: 0.72rem;
 }
 
+/* 一換手就看得到，只用亮一下提醒，不從看不見的地方慢慢落下來 */
 @keyframes marklanding {
-  from { transform: translateY(-14px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: scale(1.3); filter: brightness(1.8); }
+  to { transform: none; filter: none; }
 }
 
 /* ---------- 玩家方塊 ---------- */
@@ -1041,7 +1048,7 @@ main {
 }
 
 .relay.show {
-  animation: relay 1.1s ease-out 0.15s both;
+  animation: relay 1.1s ease-out both;
 }
 
 @keyframes relay {
@@ -1813,5 +1820,128 @@ html[lang="en"] .intro-name {
   .banner-btn {
     padding: 6px 10px;
     font-size: 0.9rem;
+  }
+}
+
+/* ---------- 小螢幕：整個對局放進一個畫面，戰況指引點了才打開 ---------- */
+
+.guide-btn,
+.guide-head,
+.guide-mask {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  body.playing {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* --sat 是手機版狀態列的高度，網頁上沒有這個值，就是 0 */
+  body.playing .top {
+    padding-top: calc(8px + var(--sat, 0px));
+    padding-bottom: 6px;
+  }
+
+  /* 下面留給九宮格的高度由程式量出來（--pad-h），量之前先用估計值 */
+  body.playing main {
+    padding-top: 8px;
+    padding-bottom: calc(var(--pad-h, calc(var(--key) * 1.9 + 89px)) + 8px);
+  }
+
+  .table {
+    gap: 8px;
+  }
+
+  .field {
+    gap: 8px;
+  }
+
+  /* 橫幅固定留兩行的高度，換人時棋盤才不會跟著上下移動 */
+  .banner {
+    position: static;
+    min-height: calc(2.7em + 14px);
+    line-height: 1.35;
+  }
+
+  .notice {
+    padding: 6px 10px;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .deck {
+    padding: 3px 14px;
+    font-size: 0.9rem;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .actions .plain {
+    padding: 6px clamp(5px, 2vw, 10px);
+    font-size: clamp(0.74rem, 3.5vw, 0.9rem);
+    white-space: nowrap;
+  }
+
+  .guide-btn {
+    display: inline-block;
+  }
+
+  .info {
+    display: none;
+  }
+
+  body.guide-open .info {
+    display: grid;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    max-height: 70vh;
+    max-height: 70dvh;
+    overflow-y: auto;
+    padding: 12px 16px calc(16px + var(--sab, env(safe-area-inset-bottom, 0px)));
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  body.guide-open .guide-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: rgba(5, 3, 2, 0.5);
+  }
+
+  .guide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .guide-close {
+    padding: 0 12px;
+    font-size: 1.3rem;
+    line-height: 1.4;
+  }
+}
+
+/* 手機寬度的首頁標誌太小，45 顆垂珠會糊掉，改用刻製版；進場動畫另外複製了一份零件，不受影響 */
+@media (max-width: 480px) {
+  #logo-mark .lg-crown,
+  #logo-mark .lg-bead,
+  #logo-mark .lg-collar,
+  #logo-mark .lg-sleeve,
+  #logo-mark .lg-jade {
+    display: none;
+  }
+
+  #logo-mark .lg-lite {
+    display: inline;
   }
 }
