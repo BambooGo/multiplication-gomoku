@@ -129,44 +129,46 @@
 
   /*
    * ---------- 背景音樂：日、夜兩首，都是十六小節循環 ----------
-   * 日（亮色）：D 大調五聲音階，輕快、音域高，像早晨。
+   * 日（亮色）：D 大調五聲音階，清晨的稻田。撥弦主旋律、木琴伴奏、留白多；和夜一樣只有主旋律、伴奏、低音三層，主旋律帶一點回音。
    * 夜（深色）：B 小調五聲音階，慢板、音域低、留白多。兩首用的是同一組音，只是重心不同，旋律走向也相反：
    * 日的句子往上走，夜的句子往下走。
    * 每小節的旋律：[第幾拍, 音高, 幾拍長]，音高是 MIDI 編號
    */
   var SONGS = {
     day: {
-      bpm: 84,
-      cutoff: 3400,
+      bpm: 80,
+      cutoff: 2000,
+      shine: 0.14,
       lead: 0.17,
       melody: [
-        [[0, 69, 1], [1, 71, 1], [2, 74, 2]],
-        [[0, 76, 1.5], [1.5, 74, 0.5], [2, 78, 2]],
-        [[0, 81, 1], [1, 78, 1], [2, 76, 1], [3, 78, 1]],
-        [[0, 74, 3]],
-        [[0, 69, 1], [1, 71, 1], [2, 74, 2]],
-        [[0, 78, 1.5], [1.5, 76, 0.5], [2, 81, 2]],
-        [[0, 83, 1], [1, 81, 1], [2, 78, 1], [3, 76, 1]],
+        [[0, 69, 1], [1, 74, 1], [2, 76, 2]],
+        [[0, 78, 3]],
+        [[0, 83, 2], [2, 81, 1], [3, 78, 1]],
+        [[0, 76, 1], [1, 74, 2]],
+        [[0, 74, 1], [1, 78, 1], [2, 81, 2]],
+        [[0, 83, 2], [2, 81, 2]],
+        [[0, 81, 1], [1, 78, 1], [2, 76, 2]],
+        [[0, 71, 1], [1, 76, 2]],
+        [[0, 83, 1.5], [1.5, 81, 0.5], [2, 78, 2]],
+        [[0, 81, 3]],
+        [[0, 78, 1.5], [1.5, 76, 0.5], [2, 74, 2]],
         [[0, 76, 3]],
-        [[0, 81, 2], [2, 83, 1], [3, 81, 1]],
-        [[0, 78, 2], [2, 74, 2]],
-        [[0, 76, 1], [1, 78, 1], [2, 81, 1], [3, 78, 1]],
-        [[0, 76, 3]],
-        [[0, 69, 1], [1, 71, 1], [2, 74, 2]],
-        [[0, 76, 1.5], [1.5, 78, 0.5], [2, 81, 2]],
-        [[0, 78, 1], [1, 76, 1], [2, 71, 1], [3, 76, 1]],
-        [[0, 74, 4]]
+        [[0, 69, 1], [1, 74, 1], [2, 76, 2]],
+        [[0, 78, 1], [1, 81, 1], [2, 83, 2]],
+        [[0, 81, 1], [1, 78, 1], [2, 76, 2]],
+        [[0, 74, 3]]
       ],
-      roots: [38, 45, 43, 38, 38, 43, 43, 45, 43, 38, 45, 45, 38, 43, 45, 38],
-      /* 伴奏：每小節八個音，根音加上這些半音，像水波往上 */
-      arp: [12, 19, 24, 31, 24, 31, 24, 19],
-      arpStep: 0.5,
-      arpGain: 0.045,
-      bass: 0.13
+      chords: 'DDGDBGAAGDBADGAD',
+      /* 伴奏落在哪一拍、彈和弦的第幾個音。全部在拍點上，和主旋律同一個格子 */
+      arp: [[0, 0], [1, 1], [2, 2], [3, 3]],
+      arpGain: 0.05,
+      bass: 0.13,
+      echo: 0.12
     },
     night: {
       bpm: 54,
       cutoff: 1700,
+      shine: 0.28,
       lead: 0.21,
       melody: [
         [[0, 78, 1.5], [1.5, 76, 0.5], [2, 74, 2]],
@@ -193,20 +195,26 @@
       bass: 0.17
     }
   };
+  /* 日的和弦：低音、伴奏的四個音 */
+  var CHORDS = {
+    D: { bass: 38, arp: [50, 57, 62, 66] },
+    G: { bass: 43, arp: [55, 59, 62, 69] },
+    B: { bass: 47, arp: [54, 59, 62, 66] },
+    A: { bass: 45, arp: [52, 57, 64, 69] }
+  };
   var song = SONGS.night;
 
   var musicOn = false;
-  var musicGain = null;   /* 總音量，管開和關 */
-  var songGain = null;    /* 目前這首的音量，換歌時舊的淡出、新的淡入 */
+  var musicGain = null;   /* 總音量 */
   var musicTimer = 0;
-  var nextBar = 0;
-  var barIndex = 0;
+  /* 正在播的這一次：起點、排到第幾小節、自己的音量。所有聲部都從同一個起點用小節數算時間，不會越播越偏 */
+  var voice = null;
 
   function hz(midi) {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  /* 撥弦：起音有一點滑音，之後慢慢消失 */
+  /* 撥弦：起音有一點滑音，之後慢慢消失。shine 是高八度泛音的份量，越大越亮，太大會刺耳 */
   function pluck(c, out, at, midi, beats, gain, s) {
     var f = hz(midi);
     var dur = Math.max(1.2, beats * (60 / s.bpm) * 1.6);
@@ -217,7 +225,7 @@
     amp.gain.setValueAtTime(0.0001, at);
     amp.gain.exponentialRampToValueAtTime(gain, at + 0.008);
     amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    var kinds = [['triangle', 1, 1], ['sine', 2, 0.28]];
+    var kinds = [['triangle', 1, 1], ['sine', 2, s.shine]];
     for (var i = 0; i < kinds.length; i++) {
       var osc = c.createOscillator();
       var part = c.createGain();
@@ -234,48 +242,126 @@
     filter.connect(out);
   }
 
-  function scheduleBar(c, out, at, index, s) {
-    var beat = 60 / s.bpm;
+  /* 一個正弦泛音，起音快、自然消失 */
+  function partial(c, out, at, freq, gain, dur) {
+    var osc = c.createOscillator();
+    var amp = c.createGain();
+    osc.frequency.value = freq;
+    amp.gain.setValueAtTime(0.0001, at);
+    amp.gain.exponentialRampToValueAtTime(gain, at + 0.006);
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(amp);
+    amp.connect(out);
+    osc.start(at);
+    osc.stop(at + dur + 0.02);
+  }
+
+  /* 木琴：圓潤的基音，加上一點很快消失的高泛音，像木槌輕輕碰到木片 */
+  function mallet(c, out, at, midi, dur, gain) {
+    var f = hz(midi);
+    partial(c, out, at, f, gain, dur);
+    partial(c, out, at, f * 2, gain * 0.2, dur * 0.5);
+    partial(c, out, at, f * 4, gain * 0.2, 0.2);
+  }
+
+  /* 主旋律的一點點回音：晚一拍，所以也落在拍點上 */
+  function startEcho(c, v) {
+    var delay = c.createDelay(2);
+    var back = c.createGain();
+    var soft = c.createBiquadFilter();
+    delay.delayTime.value = 60 / v.song.bpm;
+    back.gain.value = 0.2;
+    soft.type = 'lowpass';
+    soft.frequency.value = 1800;
+    v.echo = c.createGain();
+    v.echo.gain.value = v.song.echo;
+    v.echo.connect(delay);
+    delay.connect(soft);
+    soft.connect(back);
+    back.connect(delay);
+    soft.connect(v.out);
+  }
+
+  function scheduleDay(c, v, at, index, beat) {
+    var s = v.song;
+    var chord = CHORDS[s.chords.charAt(index)];
+    var notes = s.melody[index];
+    var i;
+    for (i = 0; i < notes.length; i++) {
+      var t = at + notes[i][0] * beat;
+      pluck(c, v.out, t, notes[i][1], notes[i][2], s.lead, s);
+      pluck(c, v.echo, t, notes[i][1], notes[i][2], s.lead, s);
+    }
+    for (i = 0; i < s.arp.length; i++) mallet(c, v.out, at + s.arp[i][0] * beat, chord.arp[s.arp[i][1]], 1.3, s.arpGain);
+    mallet(c, v.out, at, chord.bass, 3 * beat, s.bass);
+  }
+
+  function scheduleNight(c, v, at, index, beat) {
+    var s = v.song;
     var root = s.roots[index];
     var notes = s.melody[index];
     var i;
-    for (i = 0; i < notes.length; i++) pluck(c, out, at + notes[i][0] * beat, notes[i][1], notes[i][2], s.lead, s);
-    for (i = 0; i < s.arp.length; i++) pluck(c, out, at + (i + 0.5) * s.arpStep * beat, root + s.arp[i], 1, s.arpGain, s);
-    pluck(c, out, at, root, 4, s.bass, s);
+    for (i = 0; i < notes.length; i++) pluck(c, v.out, at + notes[i][0] * beat, notes[i][1], notes[i][2], s.lead, s);
+    for (i = 0; i < s.arp.length; i++) pluck(c, v.out, at + (i + 0.5) * s.arpStep * beat, root + s.arp[i], 1, s.arpGain, s);
+    pluck(c, v.out, at, root, 4, s.bass, s);
   }
 
   function pump() {
     var c = ctx;
-    if (!c || !musicOn) return;
-    if (nextBar < c.currentTime) nextBar = c.currentTime + 0.1;
-    while (nextBar < c.currentTime + 1.6) {
-      scheduleBar(c, songGain, nextBar, barIndex, song);
-      nextBar += 240 / song.bpm;
-      barIndex = (barIndex + 1) % song.melody.length;
+    if (!c || !musicOn || !voice) return;
+    var v = voice;
+    var beat = 60 / v.song.bpm;
+    var at = v.start + v.bar * 4 * beat;
+    while (at < c.currentTime + 1.6) {
+      /* 來不及排的小節就跳過，拍子的位置不變 */
+      if (at >= c.currentTime) {
+        (v.song === SONGS.day ? scheduleDay : scheduleNight)(c, v, at, v.bar % v.song.melody.length, beat);
+      }
+      v.bar += 1;
+      at = v.start + v.bar * 4 * beat;
     }
   }
 
-  function startSong(c) {
-    songGain = c.createGain();
-    songGain.gain.value = 0.0001;
-    songGain.gain.setTargetAtTime(1, c.currentTime, 0.5);
-    songGain.connect(musicGain);
-    nextBar = c.currentTime + 0.2;
-    barIndex = 0;
+  function startSong(c, at) {
+    voice = { song: song, start: at, bar: 0, out: c.createGain() };
+    voice.out.gain.setValueAtTime(0.0001, at);
+    voice.out.gain.setTargetAtTime(1, at, 0.35);
+    voice.out.connect(musicGain);
+    if (song.echo) startEcho(c, voice);
   }
 
-  /* 亮色放日的曲子，深色放夜的曲子；正在播的話就交叉淡入淡出 */
+  /* 從 at 開始淡出，之後整組拆掉，不留任何聲音 */
+  function retire(c, at) {
+    var v = voice;
+    voice = null;
+    if (!v) return;
+    var end = at + 2;
+    v.out.gain.cancelScheduledValues(at);
+    v.out.gain.setTargetAtTime(0, at, 0.3);
+    var timer = window.setInterval(function () {
+      if (c.currentTime < end) return;
+      window.clearInterval(timer);
+      v.out.disconnect();
+    }, 500);
+  }
+
+  /* 目前這首的下一個拍點 */
+  function nextBeat(c) {
+    var beat = 60 / voice.song.bpm;
+    var soon = c.currentTime + 0.05;
+    return voice.start + Math.max(0, Math.ceil((soon - voice.start) / beat)) * beat;
+  }
+
+  /* 亮色放日的曲子，深色放夜的曲子；正在播的話，在下一個拍點交接 */
   function setSong(name) {
     var next = SONGS[name] || SONGS.night;
     if (next === song) return;
     song = next;
-    if (!ctx || !musicTimer || !songGain) return;
+    if (!ctx || !musicTimer || !voice) return;
     try {
-      var old = songGain;
-      old.gain.cancelScheduledValues(ctx.currentTime);
-      old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.45);
-      window.setTimeout(function () { old.disconnect(); }, 3500);
-      startSong(ctx);
+      var at = nextBeat(ctx);
+      retire(ctx, at);
+      startSong(ctx, at);
       pump();
     } catch (err) {
       /* 換歌失敗不影響遊戲 */
@@ -284,24 +370,22 @@
 
   function setMusic(on) {
     musicOn = !!on;
-    if (!musicOn) {
-      window.clearInterval(musicTimer);
-      musicTimer = 0;
-      if (ctx && musicGain) musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
-      return;
-    }
-    var c = context();
-    if (!c) return;
     try {
+      if (!musicOn) {
+        window.clearInterval(musicTimer);
+        musicTimer = 0;
+        if (ctx) retire(ctx, ctx.currentTime);
+        return;
+      }
+      var c = context();
+      if (!c) return;
       if (!musicGain) {
         musicGain = c.createGain();
-        musicGain.gain.value = 0.0001;
+        musicGain.gain.value = 0.42;
         musicGain.connect(c.destination);
       }
-      musicGain.gain.cancelScheduledValues(c.currentTime);
-      musicGain.gain.setTargetAtTime(0.42, c.currentTime, 0.8);
       if (!musicTimer) {
-        startSong(c);
+        startSong(c, c.currentTime + 0.2);
         pump();
         musicTimer = window.setInterval(pump, 400);
       }

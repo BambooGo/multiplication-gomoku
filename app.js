@@ -150,7 +150,7 @@
 
   /* 選玩法的畫面用一行字寫出目前的地雷和電腦對手 */
   function renderMenuNow() {
-    setText($('menu-now'), T.menuNow(T.statics[minesOn ? 'mines-on' : 'mines-off'], T.statics['level-' + level]));
+    setText($('menu-now'), flow(T.menuNow(T.statics[minesOn ? 'mines-on' : 'mines-off'], T.statics['level-' + level])));
   }
 
   function openSettings() {
@@ -204,7 +204,7 @@
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) {
       var text = T.statics[nodes[i].getAttribute('data-i18n')];
-      if (typeof text === 'string') setText(nodes[i], text);
+      if (typeof text === 'string') setText(nodes[i], /^(P|FOOTER)$/.test(nodes[i].tagName) ? flow(text) : text);
     }
     $('lang-rules').value = lang;
     $('btn-guide-close').setAttribute('aria-label', T.statics['guide-close']);
@@ -387,7 +387,7 @@
     elTuneDone.classList.toggle('spacer', !!sw && !on && !waitPc);
     elTuneDone.disabled = !(on || waitPc);
     if (sw) setText(elTuneDone, waitPc ? T.tuneStart : T.tuneDone);
-    setText(elBannerSize, sw ? T.tuneBanner(true, SWAP_MAX) : '');
+    setText(elBannerSize, sw ? flow(T.tuneBanner(true, SWAP_MAX)) : '');
     elBanner.classList.toggle('tune', !!sw);
     elBanner.classList.toggle('wait', !!sw && !on && !waitPc);
     elBanner.classList.toggle('ready', waitPc);
@@ -748,6 +748,43 @@
   }
 
   /* 內容一樣就不要寫，瀏覽器才不用重算版面；手機上點起來會快很多 */
+  /*
+   * 中文敘述照詞換行：用瀏覽器內建的斷詞找出詞的邊界，在那裡放看不見的換行點（\u200b），
+   * 樣式表再規定只能在換行點和標點換行，螢幕多寬都不會把一個詞拆開。
+   * 已經自己放好換行點的句子不動；舊瀏覽器沒有斷詞功能，就照一般方式換行。
+   * 英文和日文由瀏覽器自己斷行，這裡只管數字和算式
+   */
+  var segmenter = null;
+  try {
+    segmenter = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
+    document.documentElement.classList.add('phrases');
+  } catch (err) {
+    segmenter = null;
+  }
+  var KEEP = /九宮格|三十六個|九九乘法|接龍|佔地|佔土地|搶地|空格|空白格|過河拆橋|抱黑蛋|黑蛋|地雷|連線|連子數|上家|下一位|第一位|下一手|這一手|每一手|出局|乘積|乘不出|乘得出|起頭|下子|棋盤|棋子|色盤|金框|虛線|參賽者|小圖示|圖示|不連網|深淺色|搭橋|多一子|少一位|再按一次|按一下|點一下|第一下|左上角|右上角|取消預覽|隨時可按|標出|剛按的|點選|兩子|設地雷/g;
+  var HAN = /[\u4e00-\u9fff]/;
+
+  function flow(text) {
+    if (!text || text.indexOf('\u200b') >= 0) return text;
+    /* 數字和後面的量詞、整個算式都不拆開（三種語言都一樣） */
+    var s = text.replace(/([\d×=]) (?=[\d×=\u3040-\u30ff\u4e00-\u9fff])/g, '$1\u00a0');
+    if (!segmenter || lang !== 'zh') return s;
+    s = s.replace(/([\u4e00-\u9fff]) (?=\d)/g, '$1\u00a0');
+    var solid = {};
+    var m;
+    KEEP.lastIndex = 0;
+    while ((m = KEEP.exec(s))) for (var k = 1; k < m[0].length; k++) solid[m.index + k] = true;
+    var out = '';
+    var parts = Array.from(segmenter.segment(s));
+    for (var i = 0; i < parts.length; i++) {
+      var at = parts[i].index;
+      var word = parts[i].segment;
+      if (at > 0 && HAN.test(s.charAt(at - 1)) && HAN.test(word.charAt(0)) && !solid[at] && !/^[的了嗎呢吧]/.test(word) && !/是$/.test(s.slice(0, at))) out += '\u200b';
+      out += word;
+    }
+    return out;
+  }
+
   function setText(el, text) {
     if (el.textContent !== text) el.textContent = text;
   }
@@ -763,7 +800,7 @@
     while (el.firstChild) el.removeChild(el.firstChild);
     for (var i = 0; i < lines.length; i++) {
       var p = document.createElement('p');
-      p.textContent = lines[i];
+      p.textContent = flow(lines[i]);
       el.appendChild(p);
     }
   }
@@ -961,21 +998,21 @@
       elBanner.hidden = true;
     } else {
       elBanner.hidden = false;
-      setText(elBannerText, bannerText(opt));
+      setText(elBannerText, flow(bannerText(opt)));
       /* 微調是玩家在動手，用玩家的顏色 */
       paint(elBanner, sw ? game.players.filter(function (p) { return p !== game.pc; })[0] : current);
     }
     var note = noticeText();
     elNotice.hidden = note === '';
-    setText(elNotice, note);
+    setText(elNotice, flow(note));
     if (note !== '') paint(elNotice, s.over ? s.winner : (ev.outReason === 'bridge' ? ev.player : ev.out));
 
-    setText(elEquation, equationText());
+    setText(elEquation, flow(equationText()));
     fillParagraphs(elGuide, guideLines(opt));
 
     if (!s.over && s.queue.length > 2) {
       elDeck.hidden = false;
-      setText(elDeck, T.deck(tag(s.queue[1])));
+      setText(elDeck, flow(T.deck(tag(s.queue[1]))));
       paint(elDeck, s.queue[1]);
     } else {
       elDeck.hidden = true;
@@ -1227,10 +1264,10 @@
       var num = span('num');
       num.textContent = String(i + 1);
       p.appendChild(num);
-      p.appendChild(document.createTextNode(step.lines[i]));
+      p.appendChild(document.createTextNode(flow(step.lines[i])));
       body.appendChild(p);
     }
-    setText($('step-example'), step.example);
+    setText($('step-example'), flow(step.example));
     var dots = $('step-dots').children;
     for (var d = 0; d < dots.length; d++) dots[d].className = d === stepIndex ? 'on' : '';
     $('btn-prev').disabled = stepIndex === 0;

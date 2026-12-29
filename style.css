@@ -2051,3 +2051,29 @@ html[lang^="zh"] .banner.tune.ready .banner-text {
     display: inline;
   }
 }
+
+/* ---------- 敘述文字的換行（各種螢幕寬度共用） ---------- */
+
+/* 避免最後一行只剩一兩個字；標點不放在行首；太長的字詞才拆開，不會超出框 */
+p,
+.foot,
+.banner-text {
+  text-wrap: pretty;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+/* 置中的短句，每行排平均 */
+.banner-text,
+.menu-now,
+.settings-note,
+.foot {
+  text-wrap: balance;
+}
+
+/* 中文只在詞和詞之間、標點後面換行，換行點由 app.js 的 flow() 放 */
+html.phrases[lang^="zh"] p,
+html.phrases[lang^="zh"] .foot,
+html.phrases[lang^="zh"] .banner-text {
+  word-break: keep-all;
+}
