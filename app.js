@@ -390,6 +390,7 @@
     setText(elBannerSize, sw ? T.tuneBanner(true, SWAP_MAX) : '');
     elBanner.classList.toggle('tune', !!sw);
     elBanner.classList.toggle('wait', !!sw && !on && !waitPc);
+    elBanner.classList.toggle('ready', waitPc);
     /* 小螢幕：微調結束後橫幅維持同樣的高度，開始下棋時棋盤才不會往上跳 */
     if (sw) {
       elBanner.style.minHeight = '';
@@ -770,7 +771,7 @@
   function bannerText(opt) {
     var s = game.s;
     var who = tag(s.queue[0]);
-    if (game.swap) return T.tuneBanner(game.swap.on, game.swap.left);
+    if (game.swap) return T.tuneBanner(game.swap.on, game.swap.left, mqCompact.matches);
     if (isPcTurn()) return T.pcThinking;
     if (preview) return T.bannerPreview(who, preview, s.lastDigit ? s.lastDigit * preview : 0);
     if (opt.mode === 'first') return T.bannerFirst(who, s.minesLeft > 0);

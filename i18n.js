@@ -39,6 +39,7 @@
       'btn-guide': '指引',
       'guide-title': '戰況指引',
       'guide-close': '關閉',
+      'guide-tip': '對弈進行間，任何時候可點擊參賽者的小圖示重新設定顏色',
       'btn-new': '開創新局',
       'btn-prev': '上一步',
       'foot': '不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。'
@@ -100,7 +101,9 @@
     },
     deck: function (who) { return '下一位' + who + '請準備'; },
     undo: '悔棋',
-    tuneBanner: function (on, left) { return !on ? '開始前可按【微調】互換棋子位置' : left >= 3 ? '任意點選兩子互換，有三次機會。隨時可按［完成微調］' : '互換機會剩 ' + left + ' 次'; },
+    /* \u200b 是可以換行的地方，\u2060 是不能換行的地方，讓橫幅照詞組斷行。
+       below：直式版面的【微調】在棋盤下方；電腦寬版在數字鍵下方，就不寫位置 */
+    tuneBanner: function (on, left, below) { return !on ? (below ? '開始前可按\u200b棋盤下方的\u2060【微調】\u200b互換棋子位置\u200b微調佈局' : '開始前可按\u2060【微調】\u200b互換棋子位置') : left >= 3 ? '任意點選兩子互換，有三次機會。隨時可按［完成微調］' : '互換機會剩 ' + left + ' 次'; },
     tuneDone: '完成微調',
     tuneStart: '開始對局',
     tuneWaitPc: '這一局電腦先下，準備好了就按【開始對局】。',
@@ -229,6 +232,7 @@
       'btn-guide': 'Guide',
       'guide-title': 'What just happened',
       'guide-close': 'Close',
+      'guide-tip': 'You can tap a player\'s icon at any time during the game to change their color.',
       'btn-new': 'New game',
       'btn-prev': 'Back',
       'foot': 'Works offline and collects no data. Your colors and settings stay in this browser.'
@@ -286,7 +290,7 @@
     },
     deck: function (who) { return 'Next up: ' + who; },
     undo: 'Undo',
-    tuneBanner: function (on, left) { return !on ? 'Before you start, tap Adjust to swap tiles' : left >= 3 ? 'Tap any two tiles to swap them. You get three swaps. Tap Done at any time' : left === 1 ? '1 swap left' : left + ' swaps left'; },
+    tuneBanner: function (on, left, below) { return !on ? 'Before you start, tap Adjust ' + (below ? 'below the board ' : '') + 'to swap tiles' : left >= 3 ? 'Tap any two tiles to swap them. You get three swaps. Tap Done at any time' : left === 1 ? '1 swap left' : left + ' swaps left'; },
     tuneDone: 'Done',
     tuneStart: 'Start',
     tuneWaitPc: 'The computer goes first this game. Tap Start when you are ready.',
@@ -410,6 +414,7 @@
       'btn-guide': 'ガイド',
       'guide-title': '対局ガイド',
       'guide-close': '閉じる',
+      'guide-tip': '対局中はいつでも、プレイヤーのアイコンをタップして色を変えられます。',
       'btn-new': '新しい対局',
       'btn-prev': '戻る',
       'foot': 'オフラインで動き、データは集めません。色や設定はこのブラウザにだけ保存されます。'
@@ -471,7 +476,7 @@
     },
     deck: function (who) { return '次は' + who + 'の番です'; },
     undo: '待った',
-    tuneBanner: function (on, left) { return !on ? '始める前に【入れ替え】でマスを交換できます' : left >= 3 ? '好きな2マスをタップして入れ替えます。3回までできます。［完了］でいつでも終了' : '入れ替えはあと ' + left + ' 回'; },
+    tuneBanner: function (on, left, below) { return !on ? (below ? '始める前に、盤の下の【入れ替え】でマスを交換できます' : '始める前に【入れ替え】でマスを交換できます') : left >= 3 ? '好きな2マスをタップして入れ替えます。3回までできます。［完了］でいつでも終了' : '入れ替えはあと ' + left + ' 回'; },
     tuneDone: '完了',
     tuneStart: '対局開始',
     tuneWaitPc: 'この対局はコンピュータが先手です。準備ができたら【対局開始】を押してください。',

@@ -851,6 +851,13 @@ main {
   margin-bottom: 0;
 }
 
+.guide-tip {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-line);
+  font-size: 0.92em;
+}
+
 /* ---------- 規則（逐步說明） ---------- */
 
 .rules {
@@ -1873,6 +1880,36 @@ html[lang="en"] .intro-name {
 .banner.tune.wait .banner-text {
   grid-area: 1 / 1 / 2 / 3;
   text-align: center;
+}
+
+/* 開局提示照詞組斷行，兩行排平均 */
+.banner.tune.wait .banner-text,
+.banner.tune.ready .banner-text {
+  text-wrap: balance;
+}
+
+html[lang^="zh"] .banner.tune.wait .banner-text,
+html[lang^="zh"] .banner.tune.ready .banner-text {
+  word-break: keep-all;
+}
+
+/* 電腦先下時右邊有【開始對局】，字隨寬度縮一點，才放得下整齊的兩行 */
+@media (max-width: 480px) {
+  .banner.tune.ready {
+    gap: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  html[lang^="zh"] .banner.tune.ready .banner-text {
+    font-size: min(1rem, 3.9vw);
+  }
+}
+
+@media (max-width: 340px) {
+  html[lang^="zh"] .banner.tune.ready .banner-text {
+    font-size: 0.875rem;
+  }
 }
 
 .banner-btn[hidden],
