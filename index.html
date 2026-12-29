@@ -48,7 +48,8 @@
     </div>
     <div class="top-actions">
       <button type="button" id="btn-settings" class="plain" data-i18n="btn-settings">設定</button>
-      <button type="button" id="btn-rule" class="plain" data-i18n="btn-rule">看規則</button>
+      <button type="button" id="btn-rule" class="plain" data-i18n="btn-rule">規則</button>
+      <button type="button" id="btn-privacy" class="plain" data-i18n="btn-privacy">隱私聲明</button>
     </div>
   </header>
 
@@ -71,12 +72,19 @@
 
     <section id="table" class="table" hidden>
       <div class="side">
+        <div id="blocks" class="blocks" role="group" hidden>
+          <button type="button" class="plain" data-block="actions" data-i18n="blk-actions" aria-pressed="false">操作</button>
+          <button type="button" class="plain" data-block="board" data-i18n="blk-board" aria-pressed="false">棋盤</button>
+          <button type="button" class="plain" data-block="digits" data-i18n="blk-digits" aria-pressed="false">數字</button>
+          <button type="button" class="plain" data-block="status" data-i18n="blk-status" aria-pressed="false">戰況</button>
+        </div>
+        <p id="say-block" class="sr-only" tabindex="-1"></p>
         <div id="banner" class="banner" role="status" aria-live="polite"><span id="banner-size" class="banner-size" aria-hidden="true"></span><span id="banner-text" class="banner-text"></span><button type="button" id="btn-tune-done" class="plain strong banner-btn" hidden></button></div>
 
         <div class="pad">
           <button type="button" class="seat seat-n" id="seat-4" data-player="4"></button>
           <button type="button" class="seat seat-w" id="seat-3" data-player="3"></button>
-          <div class="digits" id="digits"></div>
+          <div class="digits" id="digits" role="group"></div>
           <button type="button" class="seat seat-e" id="seat-1" data-player="1"></button>
           <button type="button" class="seat seat-s" id="seat-2" data-player="2"></button>
         </div>
@@ -92,7 +100,7 @@
 
       <div class="field">
         <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
-        <div id="board" class="board"></div>
+        <div id="board" class="board" role="group"></div>
         <p id="deck" class="deck" hidden></p>
       </div>
 
@@ -109,7 +117,7 @@
   </main>
 
   <dialog id="rules" class="rules" aria-labelledby="step-title">
-    <label class="lang-in-rules"><span aria-hidden="true">🌐</span><select id="lang-rules" class="plain ghost" aria-label="語言 Language">
+    <label class="lang-in-rules"><span aria-hidden="true">🌐</span><select id="lang-rules" class="plain ghost" aria-label="語言">
       <option value="zh">中文</option>
       <option value="en">English</option>
       <option value="ja">日本語</option>
@@ -126,46 +134,78 @@
     </div>
   </dialog>
 
+  <p id="say-live" class="sr-only" aria-live="polite"></p>
   <div id="flash" class="flash" aria-hidden="true"><span id="flash-text"></span></div>
   <div id="relay" class="relay" aria-hidden="true"><span id="relay-who" class="relay-who"></span><span id="relay-digit" class="relay-digit"></span></div>
 
   <dialog id="settings" class="rules settings" aria-labelledby="settings-title">
-    <h2 id="settings-title" data-i18n="btn-settings">設定</h2>
-    <fieldset class="opt">
-      <legend data-i18n="mines-title">地雷</legend>
-      <label><input type="radio" name="mines" value="on"><span data-i18n="mines-on">設地雷</span></label>
-      <label><input type="radio" name="mines" value="off"><span data-i18n="mines-off">不設地雷</span></label>
-    </fieldset>
-    <fieldset class="opt opt-four">
-      <legend data-i18n="level-title">電腦對手</legend>
-      <label><input type="radio" name="level" value="easy"><span data-i18n="level-easy">生手</span></label>
-      <label><input type="radio" name="level" value="normal"><span data-i18n="level-normal">熟手</span></label>
-      <label><input type="radio" name="level" value="hard"><span data-i18n="level-hard">達人</span></label>
-      <label><input type="radio" name="level" value="marshal"><span data-i18n="level-marshal">隱士</span></label>
-    </fieldset>
-    <fieldset class="opt">
-      <legend data-i18n="theme-title">畫面</legend>
-      <label><input type="radio" name="theme" value="dark"><span data-i18n="theme-dark">深色</span></label>
-      <label><input type="radio" name="theme" value="light"><span data-i18n="theme-light">亮色</span></label>
-    </fieldset>
-    <fieldset class="opt">
-      <legend data-i18n="sound-title">音效</legend>
-      <label><input type="radio" name="sound" value="on"><span data-i18n="on">開</span></label>
-      <label><input type="radio" name="sound" value="off"><span data-i18n="off">關</span></label>
-    </fieldset>
-    <fieldset class="opt">
-      <legend data-i18n="music-title">背景音樂</legend>
-      <label><input type="radio" name="music" value="on"><span data-i18n="on">開</span></label>
-      <label><input type="radio" name="music" value="off"><span data-i18n="off">關</span></label>
-    </fieldset>
-    <fieldset class="opt">
-      <legend>語言 Language</legend>
-      <label><input type="radio" name="lang" value="zh"><span>中文</span></label>
-      <label><input type="radio" name="lang" value="en"><span>English</span></label>
-      <label><input type="radio" name="lang" value="ja"><span>日本語</span></label>
-    </fieldset>
-    <p class="settings-note" data-i18n="settings-note">地雷從下一局開始生效，其他馬上生效。</p>
+    <div class="set-head">
+      <h2 id="settings-title" data-i18n="btn-settings">設定</h2>
+      <div class="set-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-game" aria-controls="panel-game" aria-selected="true" data-i18n="set-game">遊戲設定</button>
+        <button type="button" role="tab" id="tab-ui" aria-controls="panel-ui" aria-selected="false" tabindex="-1" data-i18n="set-ui">介面設定</button>
+      </div>
+    </div>
+    <div class="set-body">
+      <div id="panel-game" class="set-panel" role="tabpanel" aria-labelledby="tab-game">
+      <fieldset class="opt">
+        <legend data-i18n="mines-title">地雷</legend>
+        <label><input type="radio" name="mines" value="on"><span data-i18n="mines-on">設地雷</span></label>
+        <label><input type="radio" name="mines" value="off"><span data-i18n="mines-off">不設地雷</span></label>
+      </fieldset>
+      <fieldset class="opt opt-five">
+        <legend data-i18n="level-title">電腦對手</legend>
+        <label><input type="radio" name="level" value="easy"><span data-i18n="level-easy">生手</span></label>
+        <label><input type="radio" name="level" value="normal"><span data-i18n="level-normal">熟手</span></label>
+        <label><input type="radio" name="level" value="master"><span data-i18n="level-master">高手</span></label>
+        <label><input type="radio" name="level" value="hard"><span data-i18n="level-hard">達人</span></label>
+        <label><input type="radio" name="level" value="marshal"><span data-i18n="level-marshal">隱士</span></label>
+      </fieldset>
+      <fieldset class="opt opt-long">
+        <legend data-i18n="boardtap-title">允許直接點擊盤面棋子</legend>
+        <label><input type="radio" name="boardtap" value="on"><span data-i18n="on">開</span></label>
+        <label><input type="radio" name="boardtap" value="off"><span data-i18n="off">關</span></label>
+      </fieldset>
+      </div>
+      <div id="panel-ui" class="set-panel" role="tabpanel" aria-labelledby="tab-ui" hidden>
+      <fieldset class="opt">
+        <legend data-i18n="theme-title">畫面</legend>
+        <label><input type="radio" name="theme" value="dark"><span data-i18n="theme-dark">深色</span></label>
+        <label><input type="radio" name="theme" value="light"><span data-i18n="theme-light">亮色</span></label>
+      </fieldset>
+      <fieldset class="opt">
+        <legend data-i18n="sound-title">音效</legend>
+        <label><input type="radio" name="sound" value="on"><span data-i18n="on">開</span></label>
+        <label><input type="radio" name="sound" value="off"><span data-i18n="off">關</span></label>
+      </fieldset>
+      <fieldset class="opt opt-fit">
+        <legend data-i18n="music-title">背景音樂</legend>
+        <label><input type="radio" name="music" value="bamboo"><span data-i18n="music-bamboo">竹林</span></label>
+        <label><input type="radio" name="music" value="theme"><span data-i18n="music-theme">隨畫面</span></label>
+        <label><input type="radio" name="music" value="off"><span data-i18n="off">關</span></label>
+      </fieldset>
+      <fieldset class="opt opt-lang">
+        <legend class="lang-title"><span data-i18n="lang-title">語言</span>&nbsp;<span aria-hidden="true">🌐</span></legend>
+        <label><input type="radio" name="lang" value="zh"><span>中文</span></label>
+        <label><input type="radio" name="lang" value="en"><span>English</span></label>
+        <label><input type="radio" name="lang" value="ja"><span>日本語</span></label>
+      </fieldset>
+      <fieldset class="opt opt-long">
+        <legend data-i18n="cb-title">色盲色彩輔助</legend>
+        <label><input type="radio" name="cb" value="on"><span data-i18n="on">開</span></label>
+        <label><input type="radio" name="cb" value="off"><span data-i18n="off">關</span></label>
+      </fieldset>
+      <fieldset class="opt opt-long opt-voice">
+        <legend data-i18n="voice-title">語音輔助（指定區塊朗讀）</legend>
+        <label><input type="radio" name="voice" value="reader"><span data-i18n="voice-reader">手機朗讀</span></label>
+        <label id="voice-speak-opt"><input type="radio" name="voice" value="speak"><span data-i18n="voice-speak">遊戲朗讀</span></label>
+        <label><input type="radio" name="voice" value="off"><span data-i18n="off">關</span></label>
+          <p id="voice-hint" class="voice-hint" data-i18n="voice-none" role="status" hidden></p>
+      </fieldset>
+      </div>
+    </div>
     <div class="step-actions">
+      <p class="settings-note" data-i18n="settings-note">地雷從下一局開始生效，其他馬上生效。</p>
       <button type="button" id="btn-settings-close" class="plain strong" data-i18n="btn-settings-close">完成</button>
     </div>
   </dialog>
@@ -173,13 +213,20 @@
   <dialog id="palette" class="rules palette" aria-labelledby="palette-title">
     <h2 id="palette-title"></h2>
     <div id="swatches" class="swatches"></div>
+    <p id="palette-cb" class="privacy-text" data-i18n="palette-cb" hidden></p>
     <div class="step-actions">
       <button type="button" id="btn-palette-default" class="plain ghost" data-i18n="btn-palette-default">恢復預設顏色</button>
       <button type="button" id="btn-palette-close" class="plain strong" data-i18n="btn-palette-close">關閉</button>
     </div>
   </dialog>
 
-  <footer class="foot" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。</footer>
+  <dialog id="privacy" class="rules settings" aria-labelledby="privacy-title">
+    <h2 id="privacy-title" data-i18n="btn-privacy">隱私聲明</h2>
+    <p class="privacy-text" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。</p>
+    <div class="step-actions">
+      <button type="button" id="btn-privacy-close" class="plain strong" data-i18n="guide-close">關閉</button>
+    </div>
+  </dialog>
 
   <script src="engine.js"></script>
   <script src="marshal.js"></script>

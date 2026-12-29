@@ -647,7 +647,7 @@ main {
 
 /* 有滑鼠的裝置才做游標移上去的傾斜；觸控螢幕點過之後不會卡在傾斜的樣子 */
 @media (hover: hover) {
-  .cell.pick:hover .tilt {
+  .cell.pick:hover:not(:disabled) .tilt {
     --tx: -22deg;
     --ty: 24deg;
   }
@@ -664,7 +664,7 @@ main {
 }
 
 .digit:active:not(:disabled) .tilt,
-.cell.pick:active .tilt {
+.cell.pick:active:not(:disabled) .tilt {
   --tx: 0deg;
   --ty: 0deg;
   transform: perspective(560px) translateZ(-26px);
@@ -674,6 +674,17 @@ main {
 /* 不能選的方塊讓點擊穿過去，這樣點它等於點空白處，可以取消預覽 */
 .block:disabled {
   pointer-events: none;
+}
+
+/* 語音輔助開著時，不能下的棋子仍然點得到（用來朗讀），但不做傾斜和按下去的動作 */
+.cell[aria-disabled="true"] {
+  cursor: default;
+}
+
+.cell[aria-disabled="true"] .tilt {
+  --tx: 0deg !important;
+  --ty: 0deg !important;
+  transform: none !important;
 }
 
 /* 透明度要設在按鈕上，設在方塊上會把立體壓扁 */
@@ -1113,9 +1124,14 @@ main {
   cursor: pointer;
 }
 
-/* 四個選項依文字長短分寬度，英文的長字才放得下 */
-.opt-four label {
+/* 依文字長短分寬度 */
+.opt-fit label {
   flex: 1 1 auto;
+}
+
+.opt-fit label span {
+  padding-left: 6px;
+  padding-right: 6px;
 }
 
 .opt input {
@@ -1171,16 +1187,6 @@ main {
   .opt label span {
     padding: 7px 2px;
     font-size: 0.92rem;
-  }
-
-  /* 四個選項在手機上排成兩排，英文才不會從字中間斷開 */
-  .opt-four {
-    display: grid;
-    grid-template-columns: min(4.784rem, 26vw) 1fr 1fr;
-  }
-
-  .opt-four legend {
-    grid-row: 1 / span 2;
   }
 
   .rules {
@@ -2073,7 +2079,500 @@ p,
 
 /* 中文只在詞和詞之間、標點後面換行，換行點由 app.js 的 flow() 放 */
 html.phrases[lang^="zh"] p,
-html.phrases[lang^="zh"] .foot,
+html.phrases[lang^="zh"] .opt-long legend,
 html.phrases[lang^="zh"] .banner-text {
   word-break: keep-all;
+}
+
+/* ---------- 隱私聲明、名稱較長的設定 ---------- */
+
+.privacy-text {
+  margin: 0 0 18px;
+  line-height: 1.8;
+}
+
+.opt-long legend {
+  text-wrap: balance;
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.opt-long label {
+  flex: 0 0 auto;
+  min-width: 64px;
+}
+
+@media (max-width: 480px) {
+  /* 三顆按鈕和標題擠不進同一列，選單畫面讓按鈕自己一列 */
+  body:not(.playing) .top .brand {
+    flex: 1 1 100%;
+  }
+
+  body:not(.playing) .top-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 980px) {
+  body.playing #btn-privacy {
+    display: none;
+  }
+}
+
+/* ---------- 五個電腦對手：電腦上排成 3 + 2，手機上兩個一排，最後一個佔滿 ---------- */
+
+.opt-five {
+  display: grid;
+  grid-template-columns: 7.4em repeat(6, 1fr);
+}
+
+.opt-five legend {
+  grid-row: 1 / span 2;
+}
+
+.opt-five label {
+  grid-column: span 2;
+}
+
+.opt-five label:nth-of-type(n + 4) {
+  grid-column: span 3;
+}
+
+@media (max-width: 480px) {
+  .opt-five {
+    grid-template-columns: min(4.784rem, 26vw) 1fr 1fr;
+  }
+
+  .opt-five legend {
+    grid-row: 1 / span 3;
+  }
+
+  .opt-five label,
+  .opt-five label:nth-of-type(n + 4) {
+    grid-column: auto;
+  }
+
+  .opt-five label:last-of-type {
+    grid-column: 2 / span 2;
+  }
+}
+
+/* 地球跟文字排在同一行 */
+.opt .lang-title {
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  html[lang="en"] .opt .lang-title {
+    font-size: 0.8rem;
+    width: auto;
+  }
+}
+
+/* ---------- 色盲色彩輔助：顏色之外，每位玩家再有記號和底紋，黑白看也分得出來 ---------- */
+
+html.cb .face.owned::after,
+html.cb .face.mine::after {
+  position: absolute;
+  top: 6%;
+  left: 9%;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", sans-serif;
+  font-size: calc(var(--size) * 0.25);
+  line-height: 1;
+  text-shadow: none;
+}
+
+html.cb .face.p1::after { content: "\25CF"; }
+html.cb .face.p2::after { content: "\25B2"; }
+html.cb .face.p3::after { content: "\25A0"; }
+html.cb .face.p4::after { content: "\25C6"; }
+html.cb .face.mine::after { content: "\2715"; }
+
+/* 一號斜線、二號圓點、三號橫線、四號格紋 */
+html.cb .face.p1 {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.3) 0 3px, rgba(255, 255, 255, 0) 3px 10px);
+  background-position: 0 0;
+}
+
+html.cb .face.p2 {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.38) 1.6px, rgba(0, 0, 0, 0) 2.2px);
+  background-size: 9px 9px;
+  background-position: 0 0;
+}
+
+html.cb .face.p3 {
+  background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 2px, rgba(0, 0, 0, 0) 2px 9px);
+  background-position: 0 0;
+}
+
+html.cb .face.p4 {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.26) 0 2px, rgba(0, 0, 0, 0) 2px 10px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.26) 0 2px, rgba(0, 0, 0, 0) 2px 10px);
+  background-position: 0 0;
+}
+
+/* 玩家圖示右下角也掛同一個記號 */
+html.cb .seat::after {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.7);
+  border-radius: 50%;
+  background: #fff4dc;
+  color: #1a1208;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", sans-serif;
+  font-size: 11px;
+  line-height: 1;
+}
+
+html.cb .seat[data-player="1"]::after { content: "\25CF"; }
+html.cb .seat[data-player="2"]::after { content: "\25B2"; }
+html.cb .seat[data-player="3"]::after { content: "\25A0"; }
+html.cb .seat[data-player="4"]::after { content: "\25C6"; }
+
+html.cb .seat.absent::after {
+  display: none;
+}
+
+.swatches[hidden],
+.plain[hidden],
+.opt label[hidden] {
+  display: none;
+}
+
+/* ---------- 語音輔助：選擇要朗讀哪一塊的按鈕列，和只給朗讀用、畫面上看不到的文字 ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.blocks {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  justify-content: center;
+}
+
+.blocks[hidden] {
+  display: none;
+}
+
+.blocks .plain {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 4px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.blocks .plain[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+/* 語音輔助的名稱長、選項有三個：名稱自己一列，選項排在下面 */
+.opt-voice {
+  flex-wrap: wrap;
+}
+
+.opt.opt-voice legend {
+  float: none;
+  flex: 1 1 100%;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.opt-voice label {
+  flex: 1 1 0;
+}
+
+@media (max-width: 980px) {
+  .blocks {
+    order: 0;
+  }
+}
+
+/* ---------- 設定視窗：標題、分頁和「完成」固定，一次顯示一組，放不下時只捲中間 ---------- */
+
+.settings[open] {
+  --edge-top: var(--sat, env(safe-area-inset-top, 0px));
+  --edge-bottom: var(--sab, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  top: var(--edge-top);
+  bottom: var(--edge-bottom);
+  max-height: calc(100vh - var(--edge-top) - var(--edge-bottom) - 16px);
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 16px);
+  padding: 14px 18px 12px;
+  overflow: hidden;
+}
+
+.set-head h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  font-size: 1.25rem;
+}
+
+.set-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--gold-soft);
+}
+
+.set-tabs button {
+  flex: 1 1 0;
+  padding: 7px 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: rgba(243, 232, 210, 0.7);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.set-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--gold);
+  color: var(--gold);
+}
+
+.set-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.set-panel[hidden] {
+  display: none;
+}
+
+.settings .opt {
+  margin-bottom: 7px;
+  gap: 6px;
+}
+
+/* 按鈕上的字不拆行；一列放不下時，整顆按鈕移到下一行 */
+.settings .opt:not(.opt-five) {
+  flex-wrap: wrap;
+}
+
+.settings .opt label span {
+  padding: 7px 6px;
+  white-space: nowrap;
+}
+
+.settings .opt legend {
+  width: 6.4em;
+}
+
+.settings .opt.opt-long legend {
+  width: auto;
+}
+
+.settings .opt.opt-voice legend {
+  width: 100%;
+}
+
+.settings .step-actions {
+  flex: 0 0 auto;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gold-soft);
+}
+
+.settings .settings-note {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.settings .step-actions .plain {
+  flex: 0 0 auto;
+}
+
+/* 矮而寬（手機橫放）：標題和分頁排同一列，選項排成兩欄 */
+@media (max-height: 520px) and (min-width: 560px) {
+  .settings[open] {
+    width: min(96vw, 780px);
+    padding: 8px 16px;
+  }
+
+  .set-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .set-head h2 {
+    margin: 0 0 6px;
+  }
+
+  .set-tabs {
+    flex: 1 1 auto;
+    margin-bottom: 6px;
+  }
+
+  .settings .opt legend {
+    width: 5em;
+  }
+
+  .set-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+    align-items: start;
+    align-content: start;
+  }
+
+  .settings .step-actions {
+    padding-top: 6px;
+  }
+}
+
+.voice-hint {
+  flex: 1 1 100%;
+  margin: 6px 0 0;
+  color: var(--gold);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.voice-hint[hidden] {
+  display: none;
+}
+
+/* 按鈕寬度至少要裝得下自己的字 */
+.settings .opt:not(.opt-five) label {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+.settings .opt.opt-long label {
+  flex: 0 0 auto;
+  min-width: 56px;
+}
+
+/* 窄螢幕和手機橫放：字小一點，標題欄窄一點，三個選項才排得進同一列 */
+@media (max-width: 420px), (max-height: 520px) {
+  .settings .opt {
+    gap: 5px;
+    font-size: 0.86rem;
+  }
+
+  .settings .opt label span {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .settings .opt legend {
+    width: 6em;
+  }
+
+  .settings .opt.opt-long legend {
+    width: auto;
+  }
+
+  .settings .opt.opt-voice legend {
+    width: 100%;
+  }
+}
+
+@media (max-width: 340px) {
+  .settings[open] {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .settings .opt legend {
+    width: 5em;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .settings .opt:not(.opt-voice):not(.opt-long) legend {
+    width: 5em;
+  }
+}
+
+/* 色盲輔助這類長名稱：名稱自己換行，開和關留在同一列 */
+.settings .opt.opt-long {
+  flex-wrap: nowrap;
+}
+
+.settings .opt.opt-long legend {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* 英文字比較長，窄螢幕和手機橫放時，音樂和語言的名稱自己一列 */
+@media (max-width: 420px), (max-height: 520px) {
+  html[lang="en"] .settings .opt.opt-fit,
+  html[lang="en"] .settings .opt.opt-lang {
+    flex-wrap: wrap;
+  }
+
+  html[lang="en"] .settings .opt.opt-fit legend,
+  html[lang="en"] .settings .opt.opt-lang legend {
+    float: none;
+    flex: 1 1 100%;
+    width: 100%;
+    margin-bottom: 3px;
+  }
+}
+
+/* 手機橫放：電腦對手獨佔一整列，五個排成一排 */
+@media (max-height: 520px) and (min-width: 560px) {
+  .settings .set-panel .opt.opt-five {
+    order: 1;
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+
+  .settings .set-panel .opt.opt-five legend {
+    float: left;
+    flex: 0 0 auto;
+    width: 6em;
+  }
+
+  .settings .set-panel .opt.opt-five label,
+  .settings .set-panel .opt.opt-five label:nth-of-type(n + 4) {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+}
+
+/* 語音輔助開著時，手機對弈中的隱私聲明不佔畫面，但螢幕朗讀仍然找得到、按得到 */
+@media (max-width: 980px) {
+  html.voice body.playing #btn-privacy {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

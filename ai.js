@@ -56,7 +56,7 @@
 
   /* p 是現在要出手的人，回傳對 p 而言的分數 */
   function search(s, p, opp, depth, alpha, beta, ply, clock) {
-    if (clock.deadline && (++clock.nodes & 1023) === 0 && Date.now() > clock.deadline) throw new Timeout();
+    if (clock.deadline && (++clock.nodes & 127) === 0 && Date.now() > clock.deadline) throw new Timeout();
     var opt = E.options(s);
     if (opt.mode === 'bomb') depth++; /* 只能踩地雷是被迫的一手，多看一層 */
     var best = -Infinity;
@@ -93,7 +93,7 @@
     return { digit: pick, score: best };
   }
 
-  /* level：easy 生手、normal 熟手、hard 達人、marshal 隱士（在 marshal.js）。回傳要按的數字 */
+  /* level：easy 生手、normal 熟手、master 高手、hard 達人、marshal 隱士（在 marshal.js）。回傳要按的數字 */
   function choose(state, level, rnd) {
     var random = rnd || Math.random;
     if (state.over || state.queue.length !== 2) return 0;
@@ -111,10 +111,11 @@
     if (level === 'normal') {
       return bestAtDepth(state, me, opp, moves, 3, { nodes: 0, deadline: 0 }).digit;
     }
-    /* 達人：在時間內一層一層加深 */
+    /* 高手和達人：在時間內一層一層加深 */
+    var maxDepth = level === 'master' ? 6 : 12;
     var clock = { nodes: 0, deadline: Date.now() + 350 };
     var result = bestAtDepth(state, me, opp, moves, 2, { nodes: 0, deadline: 0 });
-    for (var depth = 3; depth <= 12; depth++) {
+    for (var depth = 3; depth <= maxDepth; depth++) {
       try {
         result = bestAtDepth(state, me, opp, moves, depth, clock);
       } catch (err) {

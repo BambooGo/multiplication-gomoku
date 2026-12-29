@@ -128,7 +128,7 @@
   }
 
   /*
-   * ---------- 背景音樂：日、夜兩首，都是十六小節循環 ----------
+   * ---------- 背景音樂：竹、日、夜三首，都是十六小節循環 ----------
    * 日（亮色）：D 大調五聲音階，清晨的稻田。撥弦主旋律、木琴伴奏、留白多；和夜一樣只有主旋律、伴奏、低音三層，主旋律帶一點回音。
    * 夜（深色）：B 小調五聲音階，慢板、音域低、留白多。兩首用的是同一組音，只是重心不同，旋律走向也相反：
    * 日的句子往上走，夜的句子往下走。
@@ -163,7 +163,38 @@
       arp: [[0, 0], [1, 1], [2, 2], [3, 3]],
       arpGain: 0.05,
       bass: 0.13,
-      echo: 0.12
+      echo: 0.12,
+      tail: 0.2
+    },
+    /* 竹：E 小調五聲音階。簫吹主旋律，音和音連著吹；竹筒琴伴奏，餘韻拉長；每四小節有兩下竹筒輕敲 */
+    bamboo: {
+      bpm: 66,
+      lead: 0.062,
+      melody: [
+        [[0, 71, 2], [2, 74, 1], [3, 71, 1]],
+        [[0, 69, 4]],
+        [[0, 67, 1], [1, 69, 1], [2, 71, 2]],
+        [[0, 64, 4]],
+        [[0, 71, 2], [2, 74, 1], [3, 76, 1]],
+        [[0, 79, 2], [2, 76, 1], [3, 74, 1]],
+        [[0, 71, 1.5], [1.5, 74, 0.5], [2, 69, 2]],
+        [[0, 71, 4]],
+        [[0, 76, 2], [2, 74, 1], [3, 71, 1]],
+        [[0, 74, 4]],
+        [[0, 69, 1], [1, 71, 1], [2, 74, 2]],
+        [[0, 71, 4]],
+        [[0, 71, 2], [2, 69, 1], [3, 67, 1]],
+        [[0, 69, 2], [2, 64, 2]],
+        [[0, 62, 1], [1, 64, 1], [2, 67, 2]],
+        [[0, 64, 4]]
+      ],
+      chords: 'EDGEGEDGEGDEGAGE',
+      arp: [[0, 0], [1, 1], [2, 2], [3, 3]],
+      arpGain: 0.06,
+      bass: 0.09,
+      knock: 0.07,
+      echo: 0.3,
+      tail: 0.5
     },
     night: {
       bpm: 54,
@@ -201,6 +232,12 @@
     G: { bass: 43, arp: [55, 59, 62, 69] },
     B: { bass: 47, arp: [54, 59, 62, 66] },
     A: { bass: 45, arp: [52, 57, 64, 69] }
+  };
+  var BAMBOO = {
+    E: { bass: 40, arp: [52, 59, 64, 67] },
+    G: { bass: 43, arp: [55, 62, 67, 71] },
+    D: { bass: 38, arp: [50, 57, 62, 69] },
+    A: { bass: 45, arp: [57, 64, 69, 64] }
   };
   var song = SONGS.night;
 
@@ -270,7 +307,7 @@
     var back = c.createGain();
     var soft = c.createBiquadFilter();
     delay.delayTime.value = 60 / v.song.bpm;
-    back.gain.value = 0.2;
+    back.gain.value = v.song.tail;
     soft.type = 'lowpass';
     soft.frequency.value = 1800;
     v.echo = c.createGain();
@@ -280,6 +317,94 @@
     soft.connect(back);
     back.connect(delay);
     soft.connect(v.out);
+  }
+
+  /* 一小段過濾過的雜音：竹子的敲擊聲、吹氣聲 */
+  function puff(c, out, at, dur, freq, q, gain) {
+    var n = Math.floor(c.sampleRate * dur);
+    var buf = c.createBuffer(1, n, c.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * Math.pow(i / n, 0.35));
+    var src = c.createBufferSource();
+    var filter = c.createBiquadFilter();
+    var amp = c.createGain();
+    src.buffer = buf;
+    filter.type = 'bandpass';
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    amp.gain.value = gain;
+    src.connect(filter);
+    filter.connect(amp);
+    amp.connect(out);
+    src.start(at);
+  }
+
+  /* 竹筒琴：空心的短音，敲下去有一點「叩」 */
+  function tube(c, out, at, midi, dur, gain) {
+    var f = hz(midi);
+    partial(c, out, at, f, gain, dur);
+    partial(c, out, at, f * 2.76, gain * 0.22, 0.09);
+    puff(c, out, at, 0.03, 1300, 1.5, gain * 0.3);
+  }
+
+  /* 竹筒輕敲：很短，不留餘韻 */
+  function knockTube(c, out, at, midi, gain) {
+    partial(c, out, at, hz(midi), gain, 0.18);
+    partial(c, out, at, hz(midi) * 2.76, gain * 0.22, 0.09);
+    puff(c, out, at, 0.03, 1300, 1.5, gain * 0.5);
+  }
+
+  /* 簫：音尾慢慢收，和下一個音重疊，聽起來是連著吹的。breath 是換氣後的第一個音，才有滑音和氣聲 */
+  function flute(c, out, at, midi, len, gain, breath) {
+    var f = hz(midi);
+    var amp = c.createGain();
+    var sway = c.createOscillator();
+    var depth = c.createGain();
+    var end = at + len + 0.7;
+    amp.gain.setValueAtTime(0, at);
+    amp.gain.linearRampToValueAtTime(gain, at + (breath ? 0.09 : 0.14));
+    amp.gain.linearRampToValueAtTime(gain * 0.8, at + len * 0.92);
+    amp.gain.setTargetAtTime(0, at + len * 0.92, 0.17);
+    amp.connect(out);
+    sway.frequency.value = 4.4;
+    depth.gain.setValueAtTime(0, at + 0.6);
+    depth.gain.linearRampToValueAtTime(f * 0.005, at + 1.5);
+    sway.connect(depth);
+    sway.start(at);
+    sway.stop(end);
+    var kinds = [[1, 1], [2, 0.26], [3, 0.09]];
+    for (var i = 0; i < kinds.length; i++) {
+      var osc = c.createOscillator();
+      var part = c.createGain();
+      osc.frequency.setValueAtTime(f * kinds[i][0] * (breath ? 0.988 : 1), at);
+      osc.frequency.linearRampToValueAtTime(f * kinds[i][0], at + 0.09);
+      depth.connect(osc.frequency);
+      part.gain.value = kinds[i][1];
+      osc.connect(part);
+      part.connect(amp);
+      osc.start(at);
+      osc.stop(end);
+    }
+    if (breath) puff(c, out, at, 0.14, f * 2, 3, gain * 0.12);
+  }
+
+  function scheduleBamboo(c, v, at, index, beat) {
+    var s = v.song;
+    var chord = BAMBOO[s.chords.charAt(index)];
+    var notes = s.melody[index];
+    var i;
+    for (i = 0; i < notes.length; i++) {
+      var t = at + notes[i][0] * beat;
+      var breath = i === 0 && index % 4 === 0;
+      flute(c, v.out, t, notes[i][1], notes[i][2] * beat, s.lead, breath);
+      flute(c, v.echo, t, notes[i][1], notes[i][2] * beat, s.lead, breath);
+    }
+    for (i = 0; i < s.arp.length; i++) tube(c, v.out, at + s.arp[i][0] * beat, chord.arp[s.arp[i][1]], 3.2, s.arpGain);
+    tube(c, v.out, at, chord.bass, 5, s.bass);
+    if (index % 4 === 3) {
+      knockTube(c, v.out, at + 3 * beat, 76, s.knock);
+      knockTube(c, v.out, at + 3.5 * beat, 71, s.knock);
+    }
   }
 
   function scheduleDay(c, v, at, index, beat) {
@@ -315,7 +440,7 @@
     while (at < c.currentTime + 1.6) {
       /* 來不及排的小節就跳過，拍子的位置不變 */
       if (at >= c.currentTime) {
-        (v.song === SONGS.day ? scheduleDay : scheduleNight)(c, v, at, v.bar % v.song.melody.length, beat);
+        (v.song === SONGS.bamboo ? scheduleBamboo : v.song === SONGS.day ? scheduleDay : scheduleNight)(c, v, at, v.bar % v.song.melody.length, beat);
       }
       v.bar += 1;
       at = v.start + v.bar * 4 * beat;
@@ -409,6 +534,6 @@
     isEnabled: function () { return enabled; },
     setMusic: setMusic,
     setSong: setSong,
-    songName: function () { return song === SONGS.day ? 'day' : 'night'; }
+    songName: function () { return song === SONGS.bamboo ? 'bamboo' : song === SONGS.day ? 'day' : 'night'; }
   };
 })();
