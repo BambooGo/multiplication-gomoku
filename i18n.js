@@ -21,8 +21,11 @@
       'btn-palette-default': '恢復預設顏色',
       'btn-palette-close': '關閉',
       'menu-title': '選一種玩法',
-      'mode-pc-first': '與電腦玩，電腦先',
-      'mode-you-first': '與電腦玩，你先下',
+      'mode-pc': '與電腦玩',
+      'turn-first': '先手',
+      'turn-second': '後手',
+      'turn-random': '隨機',
+      'btn-order': '更換先後',
       'mode-2': '兩人玩',
       'mode-3': '三人玩',
       'mode-4': '四人玩',
@@ -52,7 +55,7 @@
       'blk-actions': '操作',
       'palette-cb': '色盲色彩輔助開啟時，使用固定的高辨識配色，每位玩家另有記號和底紋。要自己選顏色，請先到「設定」關閉。',
       'intro-skip': '略過',
-      'btn-same': '此局重玩',
+      'btn-same': '重玩此局',
       'btn-tune': '微調',
       'btn-guide': '指引',
       'guide-title': '戰況指引',
@@ -99,7 +102,7 @@
     gAfterFirstNoMines: function (d) { return '請接第一位按的數字【' + d + '】，按九宮格一個數字來相乘，乘積那一格就是你的地。'; },
     gStart: function (total) { return total + ' 個人玩要先設 ' + (total - 1) + ' 枚黑色地雷。請從九宮格選一個數字開始，你選的數字跟下一位選的數字相乘，結果就是地雷，會在棋盤上變成黑色。'; },
     gPick: '金框的格子是這一手可以選的位置。按第一下是預覽，藍色虛線會標出下一位可以選的位置；同一個數字再按一次才會下子，點空白處可以取消。算出乘積後，在九宮格按數字，鍵盤的 1 到 9 也能用。',
-    gOver: '這一局結束了。可以按「此局重玩」用同一個棋盤再玩一次，或按「開創新局」換棋盤、換玩法。',
+    gOver: '這一局結束了。可以按「重玩此局」用同一個棋盤再玩一次，或按「開創新局」換棋盤、換玩法。',
     gLatent: function (w) { return '有人出局後連子數多一子，' + w + '原本連太多子，現在變成剛好連線。'; },
     gAfterFirst: function (d) { return '請接第一位按的數字【' + d + '】，按九宮格一個數字來相乘，結果會在棋盤上變成黑色地雷。'; },
     gMoreMines: function (prod, left, d) { return '剛剛放了地雷【' + prod + '】，還要再放 ' + left + ' 枚，請接著【' + d + '】往下乘。'; },
@@ -115,6 +118,12 @@
 
     /* 語音輔助：座標、各區塊的摘要和每一手的播報 */
     blocksLabel: '選擇要朗讀的區塊',
+    ruleTag: '規則：',
+    vPage: function (i, n) { return '規則說明，第 ' + i + ' 頁，共 ' + n + ' 頁'; },
+    gameOver: '遊戲結束',
+    vTimes: '成',
+    vEquals: '等於',
+    vRulesEnd: '規則唸完了，按【開始玩】或【關閉】就能關掉。',
     vComma: '，',
     vSep: '。',
     vSep2: '。',
@@ -144,6 +153,7 @@
     tuneBanner: function (on, left, below) { return !on ? (below ? '開始前可按\u200b棋盤下方的\u2060【微調】\u200b互換棋子位置\u200b微調佈局' : '開始前可按\u2060【微調】\u200b互換棋子位置') : left >= 3 ? '任意點選兩子互換，有三次機會。隨時可按［完成微調］' : '互換機會剩 ' + left + ' 次'; },
     tuneDone: '完成微調',
     tuneStart: '開始對局',
+    orderNow: function (you, random) { return (random ? '抽到' : '這一局') + (you ? '你先下，按數字就開始。' : '電腦先下，準備好了就按【開始對局】。'); },
     tuneWaitPc: '這一局電腦先下，準備好了就按【開始對局】。',
     swapCellAria: function (value, picked) { return value + (picked ? '，已選取，再按一次取消' : '，可以交換'); },
     swapGuide: ['棋盤上的數字每一局都是隨機排的，你和電腦用的是同一個棋盤。', '任意點兩顆棋子就會互換位置，同一顆點兩次是取消。最多換三次，換完第三次自動結束，也可以隨時按【完成微調】。'],
@@ -154,6 +164,21 @@
     next: '下一步',
     startPlay: '開始玩',
     skip: '跳過',
+
+    /* 剛進畫面的邊玩邊學：小棋盤上實際點一次 */
+    tour: {
+      count: function (i, n) { return '邊玩邊學　' + i + ' / ' + n; },
+      steps: [
+        { title: '看棋盤', ask: '棋盤上的數字，都是九九乘法的答案。3 × 7 在哪裡？點一下那顆棋子。', done: '找到了，就是 21。下棋就是用乘法把棋子變成你的地。' },
+        { title: '微調位置', ask: '想讓好用的棋子靠近一點？先點 21，再點 18，讓它們互換。', mid: '選好 21 了，再點 18。', done: '換好了。對局開始前按【微調】就能這樣換，最多三次。' },
+        { title: '下一手', ask: '電腦剛出了 3，你要接著乘。想佔 24，該按幾？', done: '3 × 8 = 24，這顆是你的了。換電腦接著你的 8 來乘。' },
+        { title: '連成五子', ask: '再佔到 42 就剛好五子連線。電腦剛出了 6，該按幾？', done: '五子連線，你贏了。黑色的是地雷，踩到就出局。準備好就開始玩吧。' }
+      ],
+      again: function (d) { return '第一下是預覽，再按一次 ' + d + ' 才會下子。'; },
+      miss: function (v) { return '這顆是 ' + v + '，再找找看。'; },
+      wrong: function (a, d, want) { return a + ' × ' + d + ' = ' + (a * d) + '，不是 ' + want + '，再試一次。'; },
+      full: '完整規則'
+    },
     close: '關閉',
 
     steps: [
@@ -219,7 +244,7 @@
         title: '按鈕怎麼用',
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
-          '此局重玩：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。',
+          '重玩此局：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。\u200b和電腦玩時，第一手之前可以按「更換先後」選先手、後手或隨機，棋盤不變。',
           '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦對手、深色與亮色、音效、背景音樂和語言，「規則」可以再看一次說明。',
           '盤面預設無法直接點擊棋子，以方便進行乘法計算；如需直接點擊盤面棋子，可至「設定」中開啟。'
         ],
@@ -253,8 +278,11 @@
       'btn-palette-default': 'Reset colors',
       'btn-palette-close': 'Close',
       'menu-title': 'Choose how to play',
-      'mode-pc-first': 'Play the computer (it goes first)',
-      'mode-you-first': 'Play the computer (you go first)',
+      'mode-pc': 'Play the computer',
+      'turn-first': 'First',
+      'turn-second': 'Second',
+      'turn-random': 'Random',
+      'btn-order': 'Switch turns',
       'mode-2': '2 players',
       'mode-3': '3 players',
       'mode-4': '4 players',
@@ -341,6 +369,12 @@
     gNeed: function (count, need) { return 'With ' + count + ' players, get exactly ' + need + ' in a row, in any direction, to knock out the player before you.'; },
 
     blocksLabel: 'Choose an area to hear',
+    ruleTag: 'Rule: ',
+    vPage: function (i, n) { return 'Rules, page ' + i + ' of ' + n; },
+    gameOver: 'Game over',
+    vTimes: ' times ',
+    vEquals: ' equals ',
+    vRulesEnd: 'That is the end of the rules. Choose “Play” or “Close” to leave.',
     vComma: ', ',
     vSep: '. ',
     vSep2: '. ',
@@ -368,6 +402,7 @@
     tuneBanner: function (on, left, below) { return !on ? 'Before you start, tap Adjust ' + (below ? 'below the board ' : '') + 'to swap tiles' : left >= 3 ? 'Tap any two tiles to swap them. You get three swaps. Tap Done at any time' : left === 1 ? '1 swap left' : left + ' swaps left'; },
     tuneDone: 'Done',
     tuneStart: 'Start',
+    orderNow: function (you, random) { return (random ? 'The draw: ' : '') + (you ? 'You go first. Tap a number to begin.' : 'The computer goes first. Tap Start when you are ready.'); },
     tuneWaitPc: 'The computer goes first this game. Tap Start when you are ready.',
     swapCellAria: function (value, picked) { return value + (picked ? ', selected, press again to cancel' : ', can be swapped'); },
     swapGuide: ['The board is shuffled at random every game, and you and the computer play on the same one.', 'Tap any two tiles to swap them, or tap the same tile twice to cancel. You get up to three swaps. The third one ends it automatically, or tap Done at any time.'],
@@ -378,6 +413,21 @@
     next: 'Next',
     startPlay: 'Play',
     skip: 'Skip',
+
+    /* 剛進畫面的邊玩邊學：小棋盤上實際點一次 */
+    tour: {
+      count: function (i, n) { return 'Learn by playing　' + i + ' / ' + n; },
+      steps: [
+        { title: 'Read the board', ask: 'Every number here is a times-table answer. Where is 3 × 7? Tap that tile.', done: 'That is it, 21. You claim tiles by multiplying your way to them.' },
+        { title: 'Adjust the board', ask: 'Want useful tiles closer together? Tap 21, then 18, to swap them.', mid: '21 is selected. Now tap 18.', done: 'Swapped. Tap Adjust before a game starts to do this, up to three times.' },
+        { title: 'Make a move', ask: 'The computer just played 3, and you multiply from there. Which number gets you 24?', done: '3 × 8 = 24, so this tile is yours. Now the computer has to multiply your 8.' },
+        { title: 'Get five in a row', ask: 'Claim 42 and you have exactly five in a row. The computer just played 6. Which number do you need?', done: 'Five in a row. You win! The black tile is a mine: hit it and you are out. Ready to play?' }
+      ],
+      again: function (d) { return 'The first tap is a preview. Tap ' + d + ' again to play it.'; },
+      miss: function (v) { return 'That one is ' + v + '. Keep looking.'; },
+      wrong: function (a, d, want) { return a + ' × ' + d + ' = ' + (a * d) + ', not ' + want + '. Try again.'; },
+      full: 'Full rules'
+    },
     close: 'Close',
 
     steps: [
@@ -472,8 +522,11 @@
       'btn-palette-default': '色を元に戻す',
       'btn-palette-close': '閉じる',
       'menu-title': '遊び方を選ぶ',
-      'mode-pc-first': 'コンピュータと対戦（後手）',
-      'mode-you-first': 'コンピュータと対戦（先手）',
+      'mode-pc': 'コンピュータと対戦',
+      'turn-first': '先手',
+      'turn-second': '後手',
+      'turn-random': 'ランダム',
+      'btn-order': '先後を交代',
       'mode-2': '2人で遊ぶ',
       'mode-3': '3人で遊ぶ',
       'mode-4': '4人で遊ぶ',
@@ -565,6 +618,12 @@
     gNeed: function (count, need) { return count + ' 人のときは、縦・横・斜めのどれかでちょうど ' + need + ' 目並べると、その手のきっかけを作った前の人を脱落させられます。'; },
 
     blocksLabel: '読み上げるエリアを選ぶ',
+    ruleTag: 'ルール：',
+    vPage: function (i, n) { return 'ルール説明、' + n + ' ページ中 ' + i + ' ページ目'; },
+    gameOver: 'ゲーム終了',
+    vTimes: 'かける',
+    vEquals: 'は',
+    vRulesEnd: 'ルールは以上です。「遊ぶ」か「閉じる」で閉じます。',
     vComma: '、',
     vSep: '。',
     vSep2: '。',
@@ -592,6 +651,7 @@
     tuneBanner: function (on, left, below) { return !on ? (below ? '始める前に、盤の下の【入れ替え】でマスを交換できます' : '始める前に【入れ替え】でマスを交換できます') : left >= 3 ? '好きな2マスをタップして入れ替えます。3回までできます。［完了］でいつでも終了' : '入れ替えはあと ' + left + ' 回'; },
     tuneDone: '完了',
     tuneStart: '対局開始',
+    orderNow: function (you, random) { return (random ? '抽選の結果、' : '') + (you ? 'あなたが先手です。' : 'コンピュータが先手です。'); },
     tuneWaitPc: 'この対局はコンピュータが先手です。準備ができたら【対局開始】を押してください。',
     swapCellAria: function (value, picked) { return value + (picked ? '、選択中。もう一度押すと取り消し' : '、入れ替えできます'); },
     swapGuide: ['盤面の数字は毎回ランダムに並びます。あなたとコンピュータは同じ盤面を使います。', '好きな2マスをタップすると位置が入れ替わります。同じマスを2回タップすると取り消しです。入れ替えは3回まで。3回目が終わると自動で終了し、【完了】でいつでも終えられます。'],
@@ -602,6 +662,21 @@
     next: '次へ',
     startPlay: '遊ぶ',
     skip: 'スキップ',
+
+    /* 剛進畫面的邊玩邊學：小棋盤上實際點一次 */
+    tour: {
+      count: function (i, n) { return '遊びながら覚える　' + i + ' / ' + n; },
+      steps: [
+        { title: '盤を見る', ask: '盤の数字は、どれも九九の答えです。3 × 7 はどこでしょう。そのマスをタップしてください。', done: '見つかりました。21 です。かけ算で、マスを自分の陣地にしていきます。' },
+        { title: 'マスを入れ替える', ask: '使いやすいマスを近づけたいときは、21、18 の順にタップして入れ替えます。', mid: '21 を選びました。次は 18 をタップしてください。', done: '入れ替わりました。対局が始まる前に【入れ替え】を押すと、3回までできます。' },
+        { title: '数字を出す', ask: 'コンピュータが 3 を出しました。その数字にかけ算します。24 を取るには、どの数字を押しますか。', done: '3 × 8 = 24。このマスはあなたの陣地です。次はコンピュータが、あなたの 8 にかけ算します。' },
+        { title: '五つ並べる', ask: '42 を取れば、ちょうど五つ並びます。コンピュータは 6 を出しました。どの数字を押しますか。', done: '五つ並んで、あなたの勝ちです。黒いマスは地雷で、踏むと脱落します。準備ができたら始めましょう。' }
+      ],
+      again: function (d) { return '1回目はプレビューです。もう一度 ' + d + ' を押すと決まります。'; },
+      miss: function (v) { return 'それは ' + v + ' です。もう一度探してみましょう。'; },
+      wrong: function (a, d, want) { return a + ' × ' + d + ' = ' + (a * d) + ' で、' + want + ' ではありません。もう一度どうぞ。'; },
+      full: 'ルール全文'
+    },
     close: '閉じる',
 
     steps: [

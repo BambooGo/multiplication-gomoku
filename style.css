@@ -325,7 +325,7 @@ main {
 
 .table {
   display: grid;
-  grid-template-columns: minmax(280px, 340px) 1fr;
+  grid-template-columns: minmax(280px, 380px) 1fr;
   gap: 22px 30px;
   align-items: start;
 }
@@ -2575,4 +2575,272 @@ html.cb .seat.absent::after {
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+
+/* ---------- 和電腦玩：先下的人在左、後下的人在右，中間是【更換先後】 ---------- */
+
+.order-btn {
+  grid-area: n;
+  white-space: nowrap;
+}
+
+.order-btn[hidden] {
+  display: none;
+}
+
+.pad.vs.you-first .seat-e { grid-area: w; }
+.pad.vs.you-first .seat-w { grid-area: e; }
+
+/* 先手、後手、隨機：打開時蓋在數字鍵上面，選完就收起來 */
+.order-pick {
+  grid-area: d;
+  position: relative;
+  z-index: 6;
+  align-self: start;
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: var(--ebony-3);
+  border: 1px solid var(--ebony-gold);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.order-pick[hidden] {
+  display: none;
+}
+
+.order-pick .plain {
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+/* 數字排成一列時，跟著九個數字對齊：左邊在 2 和 3 中間，右邊在 7 和 8 中間 */
+@media (max-width: 980px) {
+  .pad.vs {
+    grid-template-columns: repeat(9, var(--key));
+    grid-template-areas: none;
+    column-gap: 5px;
+  }
+
+  .pad.vs .digits { grid-area: 2 / 1 / 3 / 10; }
+
+  /* 往上長到和頭像之間的空隙裡，不撐高這一列，棋盤才不會動 */
+  .pad.vs .order-pick {
+    grid-area: 2 / 1 / 3 / 10;
+    align-self: end;
+    margin-top: -30px;
+    padding: 6px;
+  }
+
+  .order-pick .plain {
+    min-width: 4.6em;
+  }
+
+  .pad.vs .seat-w,
+  .pad.vs.you-first .seat-e { grid-area: 1 / 2 / 2 / 4; }
+
+  .pad.vs .seat-e,
+  .pad.vs.you-first .seat-w { grid-area: 1 / 7 / 2 / 9; }
+
+  /* 頭像大一點，多出來的高度用負邊界抵掉，棋盤才不會跟著變小 */
+  .pad.vs .seat {
+    width: max(38px, calc(var(--key) * 0.8));
+    height: max(38px, calc(var(--key) * 0.8));
+    margin-top: -2px;
+    margin-bottom: -2px;
+  }
+
+  .pad.vs .order-btn {
+    grid-area: 1 / 4 / 2 / 7;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    line-height: 30px;
+  }
+}
+
+/* ---------- 邊玩邊學 ---------- */
+
+.tour-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.tour-board button,
+.tour-keys button {
+  height: 46px;
+  padding: 0;
+  color: #3a2312;
+  background: linear-gradient(170deg, #f3e6cd, #e2cda9);
+  border: 1px solid rgba(40, 22, 6, 0.7);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 #a98f68;
+  font-family: Arial, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tour-board button:disabled {
+  cursor: default;
+}
+
+.tour-board .own {
+  background-image: linear-gradient(170deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.1));
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.tour-board .mine {
+  color: #f3e8d2;
+  background: #17120f;
+  box-shadow: 0 3px 0 #000000;
+}
+
+.tour-board .chosen,
+.tour-keys .chosen {
+  outline: 3px solid #ffd24a;
+  outline-offset: 0;
+}
+
+.tour-board .moved {
+  outline: 3px solid var(--ebony-gold);
+}
+
+.tour-board .win {
+  outline: 3px solid #ffd24a;
+  box-shadow: 0 0 12px 3px rgba(255, 226, 130, 0.7);
+}
+
+.tour-text {
+  min-height: 4.8em;
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+
+.tour-text.ok {
+  color: var(--ebony-gold);
+  font-weight: 700;
+}
+
+.tour-keys {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.tour-keys button {
+  width: 52px;
+}
+
+/* 沒有數字鍵的步驟也留同樣的高度，換頁時視窗才不會忽大忽小 */
+.tour-keys[hidden] {
+  display: flex;
+  height: 46px;
+  visibility: hidden;
+}
+
+.tour .step-actions {
+  margin-top: 14px;
+}
+
+.tour .step-actions .plain {
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .tour .step-actions {
+    gap: 7px;
+  }
+
+  .tour .step-actions .plain {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 340px) {
+  .tour-board button,
+  .tour-keys button,
+  .tour-keys[hidden] {
+    height: 38px;
+  }
+
+  .tour .step-actions .plain {
+    padding: 7px 8px;
+    font-size: 0.9rem;
+  }
+}
+
+/* 手機橫放：棋盤在左，說明和數字在右 */
+@media (max-height: 520px) and (min-width: 560px) {
+  .tour[open] {
+    width: min(96vw, 720px);
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .tour h2 {
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    font-size: 1.2rem;
+  }
+
+  .tour-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .tour-text {
+    margin-top: 0;
+  }
+}
+
+/* ---------- 一局結束：上方跳出「遊戲結束」 ---------- */
+
+.notice.over {
+  animation: over-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.notice-over {
+  display: block;
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.notice-over[hidden] {
+  display: none;
+}
+
+@keyframes over-pop {
+  from { opacity: 0; transform: translateY(-24px) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 980px) {
+  .notice-over {
+    font-size: min(1.8rem, 8vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice.over { animation: none; }
+}
+
+/* 贏家那一句要換行時，兩行排平均、照詞組斷 */
+.notice.over #notice-text {
+  display: block;
+  text-wrap: balance;
+}
+
+html[lang^="zh"] .notice.over #notice-text {
+  word-break: keep-all;
 }
