@@ -31,7 +31,6 @@
   var sayFlip = false;
   var readId = 0;             /* 規則朗讀的編號，換號就表示前一段作廢 */
   var readKeep = [];          /* 留著正在唸的那幾段，瀏覽器才不會提早丟掉、忘了通知唸完 */
-  var drawTimer = 0;
   var spoke = false;          /* 這次開啟後遊戲有沒有唸過話；沒唸過就不去動裝置的語音 */
   var level = loadLevel();
   var boardTap = loadBoardTap();
@@ -41,7 +40,11 @@
   var music = loadMusic();     /* bamboo 竹林、theme 隨畫面、off 關 */
   var musicStarted = false;
   var minesOn = loadFlag('mg.mines');
-  var turn = loadTurn();       /* 和電腦玩：first 你先手、second 你後手、random 用抽的。進對局後才選，下一局沿用 */
+  var stats = loadStats();
+  var confirmGo = null;
+  var cert = null;
+  var certBusy = false;
+  var turn = loadTurn();       /* 和電腦玩：first 你先手、second 你後手。進對局後才選，下一局沿用 */
   var prevOwner = null;
   var armedByPress = false;   /* 目前的預覽是這一次按下去才出現的 */
   var preview = 0;      /* 按第一下時先預覽的數字，0 表示沒有在預覽 */
@@ -77,6 +80,9 @@
   var elBannerSize = $('banner-size');
   var elTune = $('btn-tune');
   var elTuneDone = $('btn-tune-done');
+  var elHint = $('banner-hint');
+  var elConfirm = $('confirm');
+  var elCert = $('cert');
   var elPad = document.querySelector('.pad');
   var elActions = document.querySelector('.actions');
   var elGuideBtn = $('btn-guide');
@@ -177,7 +183,7 @@
     } catch (err) {
       v = null;
     }
-    return v === 'second' || v === 'random' ? v : 'first';
+    return v === 'second' ? v : 'first';
   }
 
   /* 開關類的設定：沒存過就當作開 */
@@ -229,8 +235,189 @@
     for (var i = 0; i < list.length; i++) list[i].checked = list[i].value === value;
   }
 
+  /* ---------- 對局記錄：只記在這台裝置。一局下完才算一次，下完以後悔棋再下完不重複算 ---------- */
+
+  function loadStats() {
+    var s = { total: 0, win: 0, lose: 0, streak: 0, best: 0 };
+    try {
+      var raw = JSON.parse(window.localStorage.getItem('mg.stats') || 'null');
+      if (raw && typeof raw === 'object') {
+        Object.keys(s).forEach(function (k) {
+          var n = Number(raw[k]);
+          if (isFinite(n) && n >= 0) s[k] = Math.floor(n);
+        });
+      }
+    } catch (e) { /* 讀不到就從零開始 */ }
+    return s;
+  }
+
+  function saveStats() {
+    save('mg.stats', JSON.stringify({ v: 1, total: stats.total, win: stats.win, lose: stats.lose, streak: stats.streak, best: stats.best }));
+  }
+
+  function renderStats() {
+    setText($('stats-text'), T.stats(stats));
+    $('btn-stats-reset').hidden = !stats.total;
+  }
+
+  function humanWon() {
+    return !!game && game.s.over && (!game.pc || game.s.winner !== game.pc);
+  }
+
+  function countGame() {
+    if (!game || game.counted || !game.s.over) return;
+    game.counted = true;
+    stats.total++;
+    if (game.pc) {
+      if (humanWon()) {
+        stats.win++;
+        stats.streak++;
+        if (stats.streak > stats.best) stats.best = stats.streak;
+      } else {
+        stats.lose++;
+        stats.streak = 0;
+      }
+    }
+    game.nth = stats.total;
+    game.streak = game.pc ? stats.streak : 0;
+    saveStats();
+    renderStats();
+  }
+
+  /* ---------- 防呆確認：會丟掉棋局或記錄的動作，先問一次 ---------- */
+
+  function ask(words, go) {
+    if (elConfirm.open) return;
+    confirmGo = go;
+    setText($('confirm-title'), words[0]);
+    setText($('confirm-body'), flow(words[1]));
+    setText($('btn-confirm-ok'), words[2]);
+    setText($('btn-confirm-cancel'), words[3]);
+    if (typeof elConfirm.showModal === 'function') elConfirm.showModal();
+    else elConfirm.setAttribute('open', '');
+    $('btn-confirm-cancel').focus();
+    tell(words[0] + ' ' + words[1], true);
+  }
+
+  /* 先把要做的事拿走再關視窗，連按兩下也只會做一次 */
+  function closeConfirm(run) {
+    var go = confirmGo;
+    confirmGo = null;
+    if (typeof elConfirm.close === 'function') elConfirm.close();
+    else elConfirm.removeAttribute('open');
+    if (run && go) go();
+  }
+
+  function midGame() {
+    return !!game && game.s.moves > 0 && !game.s.over;
+  }
+
+  /* ---------- 戰勝證明 ---------- */
+
+  function certData() {
+    var s = game.s;
+    var now = new Date();
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var details = [];
+    if (game.pc) details.push(T.statics[game.mode === 'you-first' ? 'turn-first' : 'turn-second']);
+    details.push(T.statics[game.mines ? 'mines-on' : 'mines-off']);
+    details.push(now.getFullYear() + '/' + two(now.getMonth() + 1) + '/' + two(now.getDate()));
+    if (game.nth) details.push(T.certNth(game.nth));
+    if (game.streak >= 2) details.push(T.certStreak(game.streak));
+    return {
+      lang: lang,
+      title: T.certTitle,
+      headline: game.pc ? T.certVsPc(T.statics['level-' + level]) : T.certMulti(nameOf(s.winner), game.players.length),
+      moves: [T.certMoves[0], String(s.moves), T.certMoves[1]],
+      details: details,
+      foot: T.title + '　bamboogo.github.io/multiplication-gomoku',
+      board: s.board,
+      owner: s.owner,
+      colors: colors,
+      line: game.ev && game.ev.line ? game.ev.line : [],
+      mine: E.MINE
+    };
+  }
+
+  function canShareFile(file) {
+    try {
+      return !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function certHint(text) {
+    setText($('cert-hint'), text);
+    $('cert-hint').hidden = !text;
+  }
+
+  function openCert() {
+    if (!humanWon() || elCert.open || !window.MG.Cert) return;
+    var data = certData();
+    var canvas = window.MG.Cert.draw(data);
+    cert = { url: canvas.toDataURL('image/png'), file: null, text: data.headline + T.vComma + data.moves.join('') };
+    /* 直接把畫布放進視窗（頁面的安全設定不讓 <img> 用程式產生的圖） */
+    $('cert-view').textContent = '';
+    $('cert-view').appendChild(canvas);
+    $('cert-view').setAttribute('aria-label', T.certTitle + T.vComma + cert.text);
+    $('btn-cert-share').hidden = true;
+    certHint('');
+    if (typeof elCert.showModal === 'function') elCert.showModal();
+    else elCert.setAttribute('open', '');
+    tell(T.certTitle + T.vSep + cert.text, true);
+    var mine = cert;
+    var ready = function (blob) {
+      if (cert !== mine) return;
+      try {
+        if (blob && typeof window.File === 'function') mine.file = new window.File([blob], 'jiuwu-longqi-victory.png', { type: 'image/png' });
+      } catch (e) { /* 做不出檔案就只能存圖 */ }
+      var ok = canShareFile(mine.file);
+      $('btn-cert-share').hidden = !ok;
+      if (!ok) certHint(T.certHint);
+    };
+    if (canvas.toBlob) canvas.toBlob(ready, 'image/png');
+    else ready(null);
+  }
+
+  function closeCert() {
+    cert = null;
+    if (typeof elCert.close === 'function') elCert.close();
+    else elCert.removeAttribute('open');
+  }
+
+  function saveCert() {
+    if (!cert) return;
+    /* 手機 App 沒有「下載」，交給外殼存 */
+    if (window.MGShell && typeof window.MGShell.saveImage === 'function') {
+      window.MGShell.saveImage(cert.url.split(',')[1], 'jiuwu-longqi-victory.png');
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = cert.url;
+    a.download = 'jiuwu-longqi-victory.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    certHint(T.certSaved);
+  }
+
+  function shareCert() {
+    if (!cert || !cert.file || certBusy) return;
+    certBusy = true;
+    navigator.share({ files: [cert.file], title: T.title, text: cert.text }).then(function () {
+      certBusy = false;
+    }, function (err) {
+      certBusy = false;
+      /* 自己按取消不算失敗；真的分享不了就改成存圖 */
+      if (err && err.name === 'AbortError') return;
+      saveCert();
+    });
+  }
+
   /* 選玩法的畫面用一行字寫出目前的地雷和電腦對手 */
   function renderMenuNow() {
+    renderStats();
     setText($('menu-now'), flow(T.menuNow(T.statics[minesOn ? 'mines-on' : 'mines-off'], T.statics['level-' + level])));
   }
 
@@ -479,7 +666,6 @@
       swap: null,
       tuneLeft: SWAP_MAX,
       started: false,
-      drawn: false,
       token: {}
     };
     prevOwner = null;
@@ -500,20 +686,36 @@
   /* ---------- 開局微調：和電腦玩，出第一手之前可以交換任意兩顆棋子的位置，最多三次 ---------- */
 
   /* game.swap 還在，表示第一手還沒出；on 是正在微調。
-     【微調】在棋盤下方；微調中，上方橫幅的右邊是【完成微調】。電腦先下的局，橫幅右邊是【開始對局】 */
+     【微調】在棋盤下方；微調中，上方橫幅的右邊是【完成微調】。電腦先下的局，橫幅右邊是【開始對局】；
+     玩家先下的局，同一個位置是一塊提示「請按數字開始對局」，不是按鈕 */
   function renderTune(sw) {
     var on = !!sw && sw.on;
     var waitPc = !!sw && !on && isPcTurn();
     elTune.hidden = !sw || on || sw.left <= 0;
     /* 還能微調的期間，橫幅照最長的那句話留高度、右邊的按鈕也先佔位置，
        進出微調和換棋的時候橫幅才不會忽高忽低、把棋盤推著跑 */
+    var hint = !!sw && !on && !waitPc;
+    /* 按鈕和提示疊在同一格，沒輪到的那個只佔位置，橫幅的寬高才不會跟著變、把棋盤推著跑 */
     elTuneDone.hidden = !sw;
-    elTuneDone.classList.toggle('spacer', !!sw && !on && !waitPc);
+    elTuneDone.classList.toggle('spacer', hint);
+    elHint.hidden = !sw;
+    elHint.classList.toggle('spacer', !hint);
+    elHint.setAttribute('aria-hidden', hint ? 'false' : 'true');
+    if (sw && elHint.getAttribute('data-lang') !== MG.lang) {
+      elHint.textContent = '';
+      T.tuneHint.forEach(function (part, i) {
+        if (i) elHint.appendChild(document.createTextNode(' '));
+        var el = document.createElement('span');
+        el.textContent = part;
+        elHint.appendChild(el);
+      });
+      elHint.setAttribute('data-lang', MG.lang);
+    }
     elTuneDone.disabled = !(on || waitPc);
     if (sw) setText(elTuneDone, waitPc ? T.tuneStart : T.tuneDone);
     setText(elBannerSize, sw ? flow(T.tuneBanner(true, SWAP_MAX)) : '');
     elBanner.classList.toggle('tune', !!sw);
-    elBanner.classList.toggle('wait', !!sw && !on && !waitPc);
+    elBanner.classList.toggle('wait', hint);
     elBanner.classList.toggle('ready', waitPc);
     /* 小螢幕：微調結束後橫幅維持同樣的高度，開始下棋時棋盤才不會往上跳 */
     if (sw) {
@@ -529,7 +731,6 @@
   function startTune() {
     if (!game || !game.swap || game.swap.on) return;
     game.swap.on = true;
-    game.drawn = false;
     preview = 0;
     Sound.play('page');
     render();
@@ -592,21 +793,12 @@
 
   function setOrder(choice) {
     if (!game || !game.pc || game.started) return;
-    turn = choice;
+    turn = choice === 'second' ? 'second' : 'first';
     save('mg.turn', turn);
     game.mode = pcMode();
     var order = ORDERS[game.mode];
     game.s = E.newGame(game.board, order, game.mines ? order.length - 1 : 0);
     game.token = {};
-    game.drawn = choice === 'random';
-    window.clearTimeout(drawTimer);
-    if (game.drawn) {
-      var g = game;
-      drawTimer = window.setTimeout(function () {
-        g.drawn = false;
-        if (g === game && !g.started) render();
-      }, 3000);
-    }
     preview = 0;
     /* 微調已經結束也一樣：電腦先下時要等玩家按【開始對局】 */
     if (!game.swap && isPcTurn()) game.swap = { left: game.tuneLeft, pick: -1, on: false };
@@ -615,13 +807,12 @@
     elOrder.focus({ preventScroll: true });
     Sound.play('page');
     render();
-    tell(T.orderNow(game.mode === 'you-first', choice === 'random'), true);
+    tell(T.orderNow(game.mode === 'you-first'), true);
   }
 
-  /* 先手、後手照選的，隨機就抽一次；新的一局沿用上次的選擇 */
+  /* 先手、後手照選的；新的一局沿用上次的選擇 */
   function pcMode() {
-    var first = turn === 'random' ? Math.random() < 0.5 : turn === 'first';
-    return first ? 'you-first' : 'pc-first';
+    return turn === 'first' ? 'you-first' : 'pc-first';
   }
 
   function toMenu() {
@@ -904,7 +1095,7 @@
   function statusSummary() {
     var opt = E.options(game.s);
     var parts = [];
-    if (game.pc && !game.started) parts.push(T.orderNow(game.mode === 'you-first', false));
+    if (game.pc && !game.started) parts.push(T.orderNow(game.mode === 'you-first'));
     if (!game.s.over) parts.push(bannerText(opt));
     parts.push(equationText(), noticeText());
     return sentences(parts.concat(guideLines(opt)));
@@ -913,7 +1104,7 @@
   function actionsSummary() {
     var list = [];
     /* 棋盤下方那一排，加上右上角的設定、規則、隱私聲明；畫面上沒有的不唸 */
-    var all = document.querySelectorAll('.top-actions button, #blocks button:not([data-block="actions"]), .banner-btn, #btn-order, .actions .plain');
+    var all = document.querySelectorAll('.top-actions button, #blocks button:not([data-block="actions"]), .banner-btn, #btn-order, #btn-cert, .actions .plain');
     for (var i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) list.push(all[i].textContent);
     return T.vActions(list.join(T.vSep));
   }
@@ -963,6 +1154,7 @@
     if (!ev) return;
     game.history.push(before);
     game.ev = ev;
+    countGame();
     render();
     announceMove(ev);
     /* 跳出算式和上家的數字，落子的棋子彈一下，配上木頭的聲音 */
@@ -1239,8 +1431,6 @@
   function bannerText(opt) {
     var s = game.s;
     var who = tag(s.queue[0]);
-    /* 選隨機時短暫顯示抽到誰，之後回到微調提示 */
-    if (!game.started && game.drawn && !(game.swap && game.swap.on)) return T.orderNow(game.mode === 'you-first', true);
     if (game.swap && !game.swap.on && game.swap.left <= 0) return T.tuneWaitPc;
     if (game.swap) return T.tuneBanner(game.swap.on, game.swap.left, mqCompact.matches);
     if (isPcTurn()) return T.pcThinking;
@@ -1461,6 +1651,8 @@
     setText($('notice-over'), T.gameOver);
     $('notice-over').hidden = !s.over;
     elNotice.classList.toggle('over', s.over);
+    $('btn-cert').hidden = !humanWon();
+    elNotice.classList.toggle('has-cert', humanWon());
     setText($('notice-text'), flow(note));
     if (note !== '') paint(elNotice, s.over ? s.winner : (ev.outReason === 'bridge' ? ev.player : ev.out));
 
@@ -1710,9 +1902,35 @@
     $('guide-mask').addEventListener('click', function () { setGuide(false); });
     elTuneDone.addEventListener('click', endSwap);
     $('btn-same').addEventListener('click', function () {
-      if (game) start(game.mode, game.board, game.mines, game.nameSet);
+      if (!game) return;
+      var again = function () { if (game) start(game.mode, game.board, game.mines, game.nameSet); };
+      if (midGame()) ask(T.confirmSame(!!game.pc), again);
+      else again();
     });
-    $('btn-new').addEventListener('click', toMenu);
+    /* 手機 App 的返回鍵自己問過了，帶 data-sure 來就不再問第二次 */
+    $('btn-new').addEventListener('click', function () {
+      var sure = this.getAttribute('data-sure');
+      this.removeAttribute('data-sure');
+      if (!sure && midGame()) ask(T.confirmNew, toMenu);
+      else toMenu();
+    });
+    $('btn-stats-reset').addEventListener('click', function () {
+      ask(T.confirmReset, function () {
+        stats = { total: 0, win: 0, lose: 0, streak: 0, best: 0 };
+        saveStats();
+        renderStats();
+      });
+    });
+    $('btn-confirm-ok').addEventListener('click', function () { closeConfirm(true); });
+    $('btn-confirm-cancel').addEventListener('click', function () { closeConfirm(false); });
+    elConfirm.addEventListener('click', function (e) { if (e.target === elConfirm) closeConfirm(false); });
+    elConfirm.addEventListener('close', function () { confirmGo = null; });
+    $('btn-cert').addEventListener('click', openCert);
+    $('btn-cert-close').addEventListener('click', closeCert);
+    $('btn-cert-save').addEventListener('click', saveCert);
+    $('btn-cert-share').addEventListener('click', shareCert);
+    elCert.addEventListener('click', function (e) { if (e.target === elCert) closeCert(); });
+    elCert.addEventListener('close', function () { cert = null; });
     $('btn-rule').addEventListener('click', function () { openRules(); });
     $('btn-skip').addEventListener('click', closeRules);
     $('btn-prev').addEventListener('click', function () {

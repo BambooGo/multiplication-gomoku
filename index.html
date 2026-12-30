@@ -67,6 +67,7 @@
         <button type="button" class="mode" data-mode="3" data-i18n="mode-3">三人玩</button>
         <button type="button" class="mode" data-mode="4" data-i18n="mode-4">四人玩</button>
       </div>
+      <p id="stats" class="stats"><span id="stats-text"></span><button type="button" id="btn-stats-reset" class="plain ghost stats-reset" data-i18n="btn-stats-reset" hidden>重新設定</button></p>
     </section>
 
     <section id="table" class="table" hidden>
@@ -78,7 +79,7 @@
           <button type="button" class="plain" data-block="status" data-i18n="blk-status" aria-pressed="false">戰況</button>
         </div>
         <p id="say-block" class="sr-only" tabindex="-1"></p>
-        <div id="banner" class="banner" role="status" aria-live="polite"><span id="banner-size" class="banner-size" aria-hidden="true"></span><span id="banner-text" class="banner-text"></span><button type="button" id="btn-tune-done" class="plain strong banner-btn" hidden></button></div>
+        <div id="banner" class="banner" role="status" aria-live="polite"><span id="banner-size" class="banner-size" aria-hidden="true"></span><span id="banner-text" class="banner-text"></span><button type="button" id="btn-tune-done" class="plain strong banner-btn" hidden></button><span id="banner-hint" class="banner-hint" hidden></span></div>
 
         <div class="pad">
           <button type="button" class="seat seat-n" id="seat-4" data-player="4"></button>
@@ -87,7 +88,6 @@
           <div id="order-pick" class="order-pick" role="group" hidden>
             <button type="button" class="plain" data-turn="first" data-i18n="turn-first">先手</button>
             <button type="button" class="plain" data-turn="second" data-i18n="turn-second">後手</button>
-            <button type="button" class="plain" data-turn="random" data-i18n="turn-random">隨機</button>
           </div>
           <div class="digits" id="digits" role="group"></div>
           <button type="button" class="seat seat-e" id="seat-1" data-player="1"></button>
@@ -104,7 +104,7 @@
       </div>
 
       <div class="field">
-        <p id="notice" class="notice" role="status" aria-live="polite" hidden><strong id="notice-over" class="notice-over" hidden></strong><span id="notice-text"></span></p>
+        <p id="notice" class="notice" role="status" aria-live="polite" hidden><strong id="notice-over" class="notice-over" hidden></strong><span id="notice-text"></span><button type="button" id="btn-cert" class="plain strong cert-btn" data-i18n="btn-cert" hidden>戰勝證明</button></p>
         <div id="board" class="board" role="group"></div>
         <p id="deck" class="deck" hidden></p>
       </div>
@@ -248,9 +248,29 @@
     </div>
   </dialog>
 
+  <dialog id="confirm" class="rules confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body" class="privacy-text"></p>
+    <div class="step-actions">
+      <button type="button" id="btn-confirm-cancel" class="plain ghost"></button>
+      <button type="button" id="btn-confirm-ok" class="plain strong"></button>
+    </div>
+  </dialog>
+
+  <dialog id="cert" class="rules cert" aria-labelledby="cert-title">
+    <h2 id="cert-title" data-i18n="btn-cert">戰勝證明</h2>
+    <div id="cert-view" class="cert-view" role="img"></div>
+    <p id="cert-hint" class="cert-hint" role="status" hidden></p>
+    <div class="step-actions">
+      <button type="button" id="btn-cert-close" class="plain ghost" data-i18n="guide-close">關閉</button>
+      <button type="button" id="btn-cert-save" class="plain" data-i18n="cert-save">儲存圖片</button>
+      <button type="button" id="btn-cert-share" class="plain strong" data-i18n="cert-share" hidden>分享</button>
+    </div>
+  </dialog>
+
   <dialog id="privacy" class="rules settings" aria-labelledby="privacy-title">
     <h2 id="privacy-title" data-i18n="btn-privacy">隱私聲明</h2>
-    <p class="privacy-text" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂和玩法設定只記在這台裝置的瀏覽器裡。</p>
+    <p class="privacy-text" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂、玩法設定和對局記錄只記在這台裝置的瀏覽器裡。</p>
     <div class="step-actions">
       <button type="button" id="btn-privacy-close" class="plain strong" data-i18n="guide-close">關閉</button>
     </div>
@@ -262,6 +282,7 @@
   <script src="i18n.js"></script>
   <script src="sound.js"></script>
   <script src="intro.js"></script>
+  <script src="cert.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
