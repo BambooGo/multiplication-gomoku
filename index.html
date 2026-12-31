@@ -84,11 +84,7 @@
         <div class="pad">
           <button type="button" class="seat seat-n" id="seat-4" data-player="4"></button>
           <button type="button" class="seat seat-w" id="seat-3" data-player="3"></button>
-          <button type="button" id="btn-order" class="plain strong order-btn" data-i18n="btn-order" aria-expanded="false" aria-controls="order-pick" hidden>更換先後</button>
-          <div id="order-pick" class="order-pick" role="group" hidden>
-            <button type="button" class="plain" data-turn="first" data-i18n="turn-first">先手</button>
-            <button type="button" class="plain" data-turn="second" data-i18n="turn-second">後手</button>
-          </div>
+          <button type="button" id="btn-order" class="plain strong order-btn" data-i18n="btn-order" hidden>對調先後順序</button>
           <div class="digits" id="digits" role="group"></div>
           <button type="button" class="seat seat-e" id="seat-1" data-player="1"></button>
           <button type="button" class="seat seat-s" id="seat-2" data-player="2"></button>
@@ -252,8 +248,14 @@
     <h2 id="confirm-title"></h2>
     <p id="confirm-body" class="privacy-text"></p>
     <div class="step-actions">
-      <button type="button" id="btn-confirm-cancel" class="plain ghost"></button>
-      <button type="button" id="btn-confirm-ok" class="plain strong"></button>
+      <div class="choice">
+        <button type="button" id="btn-confirm-cancel" class="plain strong"></button>
+        <p id="confirm-cancel-note" class="choice-note" hidden></p>
+      </div>
+      <div class="choice choice-ok">
+        <button type="button" id="btn-confirm-ok" class="plain"></button>
+        <p id="confirm-ok-note" class="choice-note" hidden></p>
+      </div>
     </div>
   </dialog>
 

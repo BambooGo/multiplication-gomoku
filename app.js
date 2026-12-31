@@ -68,7 +68,6 @@
   var elRules = $('rules');
   var elTour = $('tour');
   var elOrder = $('btn-order');
-  var elOrderPick = $('order-pick');
   var elPalette = $('palette');
   var elSettings = $('settings');
   var elPrivacy = $('privacy');
@@ -291,12 +290,29 @@
     confirmGo = go;
     setText($('confirm-title'), words[0]);
     setText($('confirm-body'), flow(words[1]));
+    $('confirm-body').hidden = !words[1];
+    setNote('ok', words[4]);
+    setNote('cancel', words[5]);
     setText($('btn-confirm-ok'), words[2]);
     setText($('btn-confirm-cancel'), words[3]);
     if (typeof elConfirm.showModal === 'function') elConfirm.showModal();
     else elConfirm.setAttribute('open', '');
     $('btn-confirm-cancel').focus();
-    tell(words[0] + ' ' + words[1], true);
+    tell([words[0], words[1]].concat(words[4] || [], words[5] || []).join(' '), true);
+  }
+
+  function setNote(which, lines) {
+    var note = $('confirm-' + which + '-note');
+    var btn = $('btn-confirm-' + which);
+    note.textContent = '';
+    note.hidden = !lines;
+    if (!lines) { btn.removeAttribute('aria-describedby'); return; }
+    lines.forEach(function (line) {
+      var el = document.createElement('span');
+      el.textContent = line;
+      note.appendChild(el);
+    });
+    btn.setAttribute('aria-describedby', note.id);
   }
 
   /* 先把要做的事拿走再關視窗，連按兩下也只會做一次 */
@@ -687,7 +703,7 @@
 
   /* game.swap 還在，表示第一手還沒出；on 是正在微調。
      【微調】在棋盤下方；微調中，上方橫幅的右邊是【完成微調】。電腦先下的局，橫幅右邊是【開始對局】；
-     玩家先下的局，同一個位置是一塊提示「請按數字開始對局」，不是按鈕 */
+     玩家先下的局，同一個位置是一塊提示「請按 1~9 開始對局」，不是按鈕 */
   function renderTune(sw) {
     var on = !!sw && sw.on;
     var waitPc = !!sw && !on && isPcTurn();
@@ -777,20 +793,7 @@
     if (!game.swap) maybePc();
   }
 
-  /* 更換先後：同一個棋盤，選先手、後手或隨機。只有第一手之前可以換 */
-  function showOrderPick(open) {
-    elOrderPick.hidden = !open;
-    setAttr(elOrder, 'aria-expanded', open ? 'true' : 'false');
-    if (!open) return;
-    var list = elOrderPick.querySelectorAll('button');
-    for (var i = 0; i < list.length; i++) {
-      var on = list[i].dataset.turn === turn;
-      list[i].classList.toggle('strong', on);
-      setAttr(list[i], 'aria-pressed', on ? 'true' : 'false');
-      if (on) list[i].focus({ preventScroll: true });
-    }
-  }
-
+  /* 對調先後順序：同一個棋盤，按一下就換另一個人先下。只有第一手之前可以換 */
   function setOrder(choice) {
     if (!game || !game.pc || game.started) return;
     turn = choice === 'second' ? 'second' : 'first';
@@ -803,7 +806,6 @@
     /* 微調已經結束也一樣：電腦先下時要等玩家按【開始對局】 */
     if (!game.swap && isPcTurn()) game.swap = { left: game.tuneLeft, pick: -1, on: false };
     else if (game.swap && !game.swap.on && game.swap.left <= 0 && !isPcTurn()) game.swap = null;
-    showOrderPick(false);
     elOrder.focus({ preventScroll: true });
     Sound.play('page');
     render();
@@ -1551,11 +1553,10 @@
       for (i = 1; i <= 9; i++) if (simOpt.legal[i] && simOpt.cells[i] >= 0) nextCells[simOpt.cells[i]] = true;
     }
 
-    /* 和電腦玩：先下的人在左邊，後下的人在右邊，中間是【更換先後】 */
+    /* 和電腦玩：先下的人在左邊，後下的人在右邊，中間是【對調先後順序】 */
     elPad.classList.toggle('vs', game.pc !== 0);
     elPad.classList.toggle('you-first', game.mode === 'you-first');
     elOrder.hidden = !game.pc || game.started;
-    if (elOrder.hidden) showOrderPick(false);
 
     /* 玩家方塊 */
     for (var id = 1; id <= 4; id++) {
@@ -1858,14 +1859,13 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && document.body.classList.contains('guide-open')) { setGuide(false); return; }
-      if (e.key === 'Escape' && !elOrderPick.hidden) { showOrderPick(false); elOrder.focus(); return; }
       /* 微調時按 Esc：有選到棋子就先取消選取，否則等於「完成微調」 */
       if (game && game.swap && game.swap.on && e.key === 'Escape' && !elRules.open && !elPalette.open && !elSettings.open && !elPrivacy.open) {
         if (game.swap.pick >= 0) { game.swap.pick = -1; render(); }
         else endSwap();
         return;
       }
-      if (!game || (game.swap && game.swap.on) || elRules.open || elPalette.open || elSettings.open || elPrivacy.open || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!game || (game.swap && game.swap.on) || elRules.open || elPalette.open || elSettings.open || elPrivacy.open || elConfirm.open || e.ctrlKey || e.altKey || e.metaKey) return;
       if (/^[1-9]$/.test(e.key)) onDigit(parseInt(e.key, 10));
       else if (e.key === 'Enter' && preview) { e.preventDefault(); onDigit(preview); }
       else if (e.key === 'Escape') cancelPreview();
@@ -1888,15 +1888,7 @@
 
     elUndo.addEventListener('click', undo);
     elTune.addEventListener('click', startTune);
-    elOrder.addEventListener('click', function () { showOrderPick(elOrderPick.hidden); });
-    elOrderPick.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('button') : null;
-      if (b) setOrder(b.dataset.turn);
-    });
-    /* 點別的地方就收起來 */
-    document.addEventListener('pointerdown', function (e) {
-      if (!elOrderPick.hidden && !elOrderPick.contains(e.target) && !elOrder.contains(e.target)) showOrderPick(false);
-    }, true);
+    elOrder.addEventListener('click', function () { if (game) setOrder(game.mode === 'you-first' ? 'second' : 'first'); });
     elGuideBtn.addEventListener('click', function () { setGuide(!document.body.classList.contains('guide-open')); });
     $('btn-guide-close').addEventListener('click', function () { setGuide(false); });
     $('guide-mask').addEventListener('click', function () { setGuide(false); });
@@ -1904,7 +1896,7 @@
     $('btn-same').addEventListener('click', function () {
       if (!game) return;
       var again = function () { if (game) start(game.mode, game.board, game.mines, game.nameSet); };
-      if (midGame()) ask(T.confirmSame(!!game.pc), again);
+      if (midGame()) ask(T.confirmSame, again);
       else again();
     });
     /* 手機 App 的返回鍵自己問過了，帶 data-sure 來就不再問第二次 */

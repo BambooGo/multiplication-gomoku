@@ -2648,7 +2648,7 @@ html.cb .seat.absent::after {
   }
 }
 
-/* ---------- 和電腦玩：先下的人在左、後下的人在右，中間是【更換先後】 ---------- */
+/* ---------- 和電腦玩：先下的人在左、後下的人在右，中間是【對調先後順序】 ---------- */
 
 .order-btn {
   grid-area: n;
@@ -2662,30 +2662,6 @@ html.cb .seat.absent::after {
 .pad.vs.you-first .seat-e { grid-area: w; }
 .pad.vs.you-first .seat-w { grid-area: e; }
 
-/* 先手、後手：打開時蓋在數字鍵上面，選完就收起來 */
-.order-pick {
-  grid-area: d;
-  position: relative;
-  z-index: 6;
-  align-self: start;
-  display: flex;
-  gap: 8px;
-  padding: 10px;
-  background: var(--ebony-3);
-  border: 1px solid var(--ebony-gold);
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
-}
-
-.order-pick[hidden] {
-  display: none;
-}
-
-.order-pick .plain {
-  padding: 8px 12px;
-  white-space: nowrap;
-}
-
 /* 數字排成一列時，跟著九個數字對齊：左邊在 2 和 3 中間，右邊在 7 和 8 中間 */
 @media (max-width: 980px) {
   .pad.vs {
@@ -2695,18 +2671,6 @@ html.cb .seat.absent::after {
   }
 
   .pad.vs .digits { grid-area: 2 / 1 / 3 / 10; }
-
-  /* 往上長到和頭像之間的空隙裡，不撐高這一列，棋盤才不會動 */
-  .pad.vs .order-pick {
-    grid-area: 2 / 1 / 3 / 10;
-    align-self: end;
-    margin-top: -30px;
-    padding: 6px;
-  }
-
-  .order-pick .plain {
-    min-width: 4.6em;
-  }
 
   .pad.vs .seat-w,
   .pad.vs.you-first .seat-e { grid-area: 1 / 2 / 2 / 4; }
@@ -2955,6 +2919,70 @@ html[lang^="zh"] .notice.over #notice-text {
 .cert .step-actions {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* 左邊執行（深色鈕）、右邊取消（預設的金色鈕）；重玩此局另有說明寫在按鈕下面 */
+.confirm {
+  max-height: calc(100vh - 24px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-bottom));
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.confirm h2 {
+  text-align: center;
+  font-size: clamp(1.05rem, 5.4vw, 1.4rem);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.confirm .step-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.confirm .choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.confirm .choice-ok {
+  order: -1;
+}
+
+.confirm .plain {
+  width: 100%;
+  max-width: 8em;
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  white-space: nowrap;
+  font-size: clamp(0.98rem, 4.6vw, 1.15rem);
+}
+
+.choice-note {
+  margin: 0;
+  font-size: clamp(0.76rem, 3.7vw, 0.98rem);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.choice-note[hidden] {
+  display: none;
+}
+
+.choice-note span {
+  display: block;
+  text-wrap: balance;
+}
+
+/* 中文照排好的兩行，不再自己折行 */
+:lang(zh-Hant) .choice-note span {
+  white-space: nowrap;
 }
 
 /* ---------- 戰勝證明 ---------- */
