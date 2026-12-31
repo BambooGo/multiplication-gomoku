@@ -75,10 +75,10 @@
       3: ['福祿壽', '智仁勇', '甲乙丙', '真善美', '松竹梅', '雪月花'],
       4: ['春夏秋冬', '東南西北', '士農工商', '花鳥風月']
     },
-    you: '你',
+    you: '我',
     pc: '💻',
     pcSay: '電腦',
-    tag: function (kind, label) { return '【' + label + '】'; },
+    tag: function (kind, label) { return '【' + (kind === 'you' ? '你' : label) + '】'; },
 
     paletteTitle: function (who) { return who + '選木漆顏色'; },
     paletteTaken: function (who) { return ' ' + who; },
