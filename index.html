@@ -74,18 +74,21 @@
       <div class="side">
         <div id="blocks" class="blocks" role="group" hidden>
           <button type="button" class="plain" data-block="actions" data-i18n="blk-actions" aria-pressed="false">操作</button>
-          <button type="button" class="plain" data-block="board" data-i18n="blk-board" aria-pressed="false">棋盤</button>
-          <button type="button" class="plain" data-block="digits" data-i18n="blk-digits" aria-pressed="false">數字</button>
+          <button type="button" class="plain" data-block="board" data-i18n="blk-board" aria-pressed="false">棋盤
+(三十六天罡)</button>
+          <button type="button" class="plain" data-block="digits" data-i18n="blk-digits" aria-pressed="false">數字格1~9
+(地久)</button>
           <button type="button" class="plain" data-block="status" data-i18n="blk-status" aria-pressed="false">戰況</button>
         </div>
         <p id="say-block" class="sr-only" tabindex="-1"></p>
-        <div id="banner" class="banner" role="status" aria-live="polite"><span id="banner-size" class="banner-size" aria-hidden="true"></span><span id="banner-text" class="banner-text"></span><button type="button" id="btn-tune-done" class="plain strong banner-btn" hidden></button><span id="banner-hint" class="banner-hint" hidden></span></div>
+        <div id="banner" class="banner"><span id="banner-size" class="banner-size" aria-hidden="true"></span><span id="banner-text" class="banner-text" role="status" aria-live="polite"></span><button type="button" id="btn-tune" class="plain banner-btn" data-i18n="btn-tune" hidden>微調</button><button type="button" id="btn-tune-done" class="plain strong banner-btn" data-i18n="btn-tune-done" hidden>完成微調</button><span id="banner-terms" class="banner-terms"></span></div>
 
         <div class="pad">
           <button type="button" class="seat seat-n" id="seat-4" data-player="4"></button>
           <button type="button" class="seat seat-w" id="seat-3" data-player="3"></button>
           <button type="button" id="btn-order" class="plain strong order-btn" data-i18n="btn-order" hidden>對調先後順序</button>
           <div class="digits" id="digits" role="group"></div>
+          <button type="button" id="btn-start" class="plain strong start-btn" data-i18n="btn-start" hidden>開始對局</button>
           <button type="button" class="seat seat-e" id="seat-1" data-player="1"></button>
           <button type="button" class="seat seat-s" id="seat-2" data-player="2"></button>
         </div>
@@ -94,8 +97,6 @@
           <button type="button" id="btn-undo" class="plain">悔棋</button>
           <button type="button" id="btn-same" class="plain" data-i18n="btn-same">重玩此局</button>
           <button type="button" id="btn-new" class="plain" data-i18n="btn-new">開創新局</button>
-          <button type="button" id="btn-tune" class="plain" data-i18n="btn-tune" hidden>微調</button>
-          <button type="button" id="btn-guide" class="plain guide-btn" data-i18n="btn-guide" aria-expanded="false" aria-controls="info">指引</button>
         </div>
       </div>
 
@@ -103,16 +104,6 @@
         <p id="notice" class="notice" role="status" aria-live="polite" hidden><strong id="notice-over" class="notice-over" hidden></strong><span id="notice-text"></span><button type="button" id="btn-cert" class="plain strong cert-btn" data-i18n="btn-cert" hidden>戰勝證明</button></p>
         <div id="board" class="board" role="group"></div>
         <p id="deck" class="deck" hidden></p>
-      </div>
-
-      <div id="guide-mask" class="guide-mask"></div>
-      <div id="info" class="info">
-        <div class="guide-head"><span data-i18n="guide-title">戰況指引</span><button type="button" id="btn-guide-close" class="plain ghost guide-close">×</button></div>
-        <p id="equation" class="equation"></p>
-        <div class="info-text">
-          <div id="guide" class="guide"></div>
-          <p class="guide-tip" data-i18n="guide-tip">對弈進行間，任何時候可點擊參賽者的小圖示重新設定顏色</p>
-        </div>
       </div>
     </section>
   </main>
@@ -145,13 +136,29 @@
       <option value="en">English</option>
       <option value="ja">日本語</option>
     </select></label>
-    <p id="step-count" class="step-count"></p>
+    <div id="rule-kinds" class="rule-kinds" role="group">
+      <button type="button" data-kind="demo" data-i18n="rules-demo" aria-pressed="true">動畫版</button>
+      <button type="button" data-kind="text" data-i18n="rules-text" aria-pressed="false">文字版</button>
+    </div>
     <h2 id="step-title"></h2>
+    <div id="rules-demo" class="demo-main">
+      <nav id="demo-nav" class="demo-nav"></nav>
+      <div class="demo-body">
+        <div id="demo-seats" class="demo-seats" aria-hidden="true"></div>
+        <div id="demo-board" class="tour-board demo-board" aria-hidden="true"></div>
+        <div id="demo-keys" class="demo-keys" aria-hidden="true"></div>
+        <p id="demo-eq" class="demo-eq" aria-hidden="true"></p>
+        <p id="demo-say" class="demo-say"></p>
+        <div class="rule-foot"><span id="demo-dots" class="demo-dots" aria-hidden="true"></span><span id="demo-count"></span></div>
+      </div>
+    </div>
+    <div id="rules-text" hidden>
     <div id="step-body" class="step-body"></div>
     <p id="step-example" class="step-example"></p>
-    <p id="say-rules" class="sr-only" aria-live="polite"></p>
-    <div id="step-dots" class="step-dots" aria-hidden="true"></div>
+    <div class="rule-foot"><span id="step-dots" class="step-dots" aria-hidden="true"></span><span id="step-count"></span></div>
+    </div>
     <div class="step-actions">
+      <p id="say-rules" class="sr-only" aria-live="polite"></p>
       <button type="button" id="btn-skip" class="plain ghost">跳過</button>
       <button type="button" id="btn-prev" class="plain" data-i18n="btn-prev">上一步</button>
       <button type="button" id="btn-next" class="plain strong">下一步</button>
@@ -186,7 +193,7 @@
         <label><input type="radio" name="level" value="marshal"><span data-i18n="level-marshal">隱士</span></label>
       </fieldset>
       <fieldset class="opt opt-long">
-        <legend data-i18n="boardtap-title">允許直接點擊盤面棋子</legend>
+        <legend data-i18n="boardtap-title">允許直接點擊棋盤棋子</legend>
         <label><input type="radio" name="boardtap" value="on"><span data-i18n="on">開</span></label>
         <label><input type="radio" name="boardtap" value="off"><span data-i18n="off">關</span></label>
       </fieldset>
@@ -202,12 +209,17 @@
         <label><input type="radio" name="sound" value="on"><span data-i18n="on">開</span></label>
         <label><input type="radio" name="sound" value="off"><span data-i18n="off">關</span></label>
       </fieldset>
-      <fieldset class="opt opt-fit">
-        <legend data-i18n="music-title">背景音樂</legend>
-        <label><input type="radio" name="music" value="bamboo"><span data-i18n="music-bamboo">竹林</span></label>
-        <label><input type="radio" name="music" value="theme"><span data-i18n="music-theme">隨畫面</span></label>
-        <label><input type="radio" name="music" value="off"><span data-i18n="off">關</span></label>
-      </fieldset>
+      <div class="opt opt-menu">
+        <label class="menu-name" for="music-pick" data-i18n="music-title">背景音樂</label>
+        <select id="music-pick">
+          <option value="random" data-i18n="music-random">隨機播放</option>
+          <option value="mountain" data-i18n="music-mountain">山</option>
+          <option value="village" data-i18n="music-village">村</option>
+          <option value="bamboo" data-i18n="music-bamboo">竹</option>
+          <option value="rice" data-i18n="music-rice">禾</option>
+          <option value="off" data-i18n="off">關</option>
+        </select>
+      </div>
       <fieldset class="opt opt-lang">
         <legend class="lang-title"><span data-i18n="lang-title">語言</span>&nbsp;<span aria-hidden="true">🌐</span></legend>
         <label><input type="radio" name="lang" value="zh"><span>中文</span></label>
@@ -264,7 +276,7 @@
     <div id="cert-view" class="cert-view" role="img"></div>
     <p id="cert-hint" class="cert-hint" role="status" hidden></p>
     <div class="step-actions">
-      <button type="button" id="btn-cert-close" class="plain ghost" data-i18n="guide-close">關閉</button>
+      <button type="button" id="btn-cert-close" class="plain ghost" data-i18n="btn-close">關閉</button>
       <button type="button" id="btn-cert-save" class="plain" data-i18n="cert-save">儲存圖片</button>
       <button type="button" id="btn-cert-share" class="plain strong" data-i18n="cert-share" hidden>分享</button>
     </div>
@@ -272,9 +284,12 @@
 
   <dialog id="privacy" class="rules settings" aria-labelledby="privacy-title">
     <h2 id="privacy-title" data-i18n="btn-privacy">隱私聲明</h2>
-    <p class="privacy-text" data-i18n="foot">不連網、不蒐集資料，顏色、深淺色、語言、音效、音樂、玩法設定和對局記錄只記在這台裝置的瀏覽器裡。</p>
+    <div id="privacy-body" class="set-body privacy-body" tabindex="0">
+      <p class="privacy-text" data-i18n="foot">遊戲載入後不用連網，也不蒐集資料。設定和對局記錄只存在這台裝置的瀏覽器裡。</p>
+      <div id="privacy-more"></div>
+    </div>
     <div class="step-actions">
-      <button type="button" id="btn-privacy-close" class="plain strong" data-i18n="guide-close">關閉</button>
+      <button type="button" id="btn-privacy-close" class="plain strong" data-i18n="btn-close">關閉</button>
     </div>
   </dialog>
 
@@ -285,6 +300,7 @@
   <script src="sound.js"></script>
   <script src="intro.js"></script>
   <script src="cert.js"></script>
+  <script src="demo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -37,7 +37,8 @@
   var theme = loadTheme();
   var lang = loadLang();
   var soundOn = loadFlag('mg.sound');
-  var music = loadMusic();     /* bamboo 竹林、theme 隨畫面、off 關 */
+  var SONG_LIST = ['mountain', 'village', 'bamboo', 'rice'];
+  var music = loadMusic();     /* random 隨機、SONG_LIST 裡的一首、off 關 */
   var musicStarted = false;
   var minesOn = loadFlag('mg.mines');
   var stats = loadStats();
@@ -50,6 +51,10 @@
   var preview = 0;      /* 按第一下時先預覽的數字，0 表示沒有在預覽 */
   var T = TEXT[lang];
   var stepIndex = 0;
+  var Demo = window.MG.Demo;
+  var ruleKind = loadRuleKind();
+  var demoAt = { rule: 0, scene: 0 };
+  var showDemo = null;
   var pickTarget = 0;
   var SWAP_MAX = 3;     /* 開局微調最多換幾次 */
   var replayTurn = 0;   /* 第幾次播放跳出的動畫，太快連按時只播最後一次 */
@@ -61,8 +66,6 @@
   var elNotice = $('notice');
   var elBoard = $('board');
   var elDigits = $('digits');
-  var elEquation = $('equation');
-  var elGuide = $('guide');
   var elDeck = $('deck');
   var elUndo = $('btn-undo');
   var elRules = $('rules');
@@ -79,25 +82,26 @@
   var elBannerSize = $('banner-size');
   var elTune = $('btn-tune');
   var elTuneDone = $('btn-tune-done');
-  var elHint = $('banner-hint');
+  var elTerms = $('banner-terms');
+  var elStart = $('btn-start');
   var elConfirm = $('confirm');
   var elCert = $('cert');
   var elPad = document.querySelector('.pad');
   var elActions = document.querySelector('.actions');
-  var elGuideBtn = $('btn-guide');
-  /* 手機和平板的排法：九宮格固定在下面，棋盤照剩下的高度縮放，戰況指引點了才打開 */
+  /* 手機和平板的排法：九宮格固定在下面，棋盤照剩下的高度縮放 */
   var mqCompact = window.matchMedia('(max-width: 980px)');
+  var mqTouch = window.matchMedia('(hover: none)');
   var fitCell = 0;
   var fitLift = 0;
   var tuneH = 0;
   var fitQueued = false;
   var fitSig = '';
   var refitTimer = 0;
-  var lineCells = [];
+  var winLines = [];
   var elFlash = $('flash');
   var elFlashText = $('flash-text');
   var elRelay = $('relay');
-  var elLine = null;
+  var elLines = [];
   var cellCubes = [];
   var digitCubes = [];
   var lastMark = null;    /* 站在上家數字上的小圖示 */
@@ -185,6 +189,15 @@
     return v === 'second' ? v : 'first';
   }
 
+  /* 規則預設看動畫版 */
+  function loadRuleKind() {
+    try {
+      return window.localStorage.getItem('mg.rules') === 'text' ? 'text' : 'demo';
+    } catch (err) {
+      return 'demo';
+    }
+  }
+
   /* 開關類的設定：沒存過就當作開 */
   function loadFlag(key) {
     var v = null;
@@ -196,7 +209,7 @@
     return v !== 'off';
   }
 
-  /* 預設是竹林；以前存的 on 也當作竹林 */
+  /* 預設是隨機；以前存的 on、theme（隨畫面）也當作隨機 */
   function loadMusic() {
     var v = null;
     try {
@@ -204,11 +217,26 @@
     } catch (err) {
       v = null;
     }
-    return v === 'theme' || v === 'off' ? v : 'bamboo';
+    return v === 'off' || SONG_LIST.indexOf(v) >= 0 ? v : 'random';
   }
 
+  /* 隨機時從另外三首挑一首，每次都聽得出換了；指定了某一首就固定那一首 */
   function applySong() {
-    Sound.setSong(music !== 'theme' ? 'bamboo' : theme === 'light' ? 'day' : 'night');
+    var others = SONG_LIST.filter(function (name) { return name !== Sound.songName(); });
+    Sound.setSong(music === 'random' ? others[Math.floor(Math.random() * others.length)] : music);
+  }
+
+  /* 新的一局、對調先後順序時叫一次 */
+  function shuffleSong() {
+    if (music === 'random') applySong();
+  }
+
+  function pickMusic(e) {
+    music = e.target.value;
+    save('mg.music', music);
+    musicStarted = true;
+    if (music !== 'off') applySong();
+    Sound.setMusic(music !== 'off');
   }
 
   function applySound() {
@@ -343,7 +371,7 @@
     return {
       lang: lang,
       title: T.certTitle,
-      headline: game.pc ? T.certVsPc(T.statics['level-' + level]) : T.certMulti(nameOf(s.winner), game.players.length),
+      headline: game.pc ? T.certVsPc(T.statics['level-' + level]) : T.certMulti(s.winners.map(nameOf).join(T.andMark), game.players.length),
       moves: [T.certMoves[0], String(s.moves), T.certMoves[1]],
       details: details,
       foot: T.title + '　bamboogo.github.io/multiplication-gomoku',
@@ -441,6 +469,21 @@
     if (elPrivacy.open) return;
     if (typeof elPrivacy.showModal === 'function') elPrivacy.showModal();
     else elPrivacy.setAttribute('open', '');
+    $('privacy-body').scrollTop = 0;
+    $('privacy-body').focus();
+    if (voice !== 'speak' || !localVoice()) return;
+    stopReading();
+    speakOut(sentences([T.statics['btn-privacy'], T.statics.foot]));
+    T.privacy.forEach(function (part) { speakOut(sentences([part[0]].concat(part[1]))); });
+  }
+
+  function renderPrivacy() {
+    var box = $('privacy-more');
+    box.textContent = '';
+    T.privacy.forEach(function (part) {
+      box.appendChild(document.createElement('h3')).textContent = part[0];
+      part[1].forEach(function (line) { box.appendChild(document.createElement('p')).textContent = flow(line); });
+    });
   }
 
   function closePrivacy() {
@@ -509,6 +552,7 @@
     document.documentElement.setAttribute('lang', T.htmlLang);
     document.title = T.title;
     setText($('site-title'), T.title);
+    renderPrivacy();
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) {
       var text = T.statics[nodes[i].getAttribute('data-i18n')];
@@ -524,10 +568,14 @@
       langs[j].value = lang;
       langs[j].setAttribute('aria-label', T.statics['lang-title']);
     }
-    $('btn-guide-close').setAttribute('aria-label', T.statics['guide-close']);
     elBlocks.setAttribute('aria-label', T.blocksLabel);
-    elBoard.setAttribute('aria-label', T.statics['blk-board']);
-    elDigits.setAttribute('aria-label', T.statics['blk-digits']);
+    /* 罡照同音字唸，1~9 唸成 1 到 9 */
+    var boardName = sayAs(T.statics['blk-board'].replace('\n', ''));
+    var digitsName = T.statics['blk-digits'].replace('\n', '').replace('~', '到');
+    elBoard.setAttribute('aria-label', boardName);
+    elDigits.setAttribute('aria-label', digitsName);
+    elBlocks.querySelector('[data-block="board"]').setAttribute('aria-label', boardName);
+    elBlocks.querySelector('[data-block="digits"]').setAttribute('aria-label', digitsName);
     fitCell = 0;
     markChoice('lang', lang);
     renderMenuNow();
@@ -551,7 +599,6 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
-    applySong();
   }
 
   function save(key, value) {
@@ -689,10 +736,10 @@
     elMenu.hidden = true;
     elTable.hidden = false;
     document.body.classList.add('playing');
-    setGuide(false);
     fitCell = 0;
     fitSig = '';
     Sound.unlock();
+    shuffleSong();
     /* 和電腦玩：出第一手之前可以按【微調】換棋；重玩此局沿用同一個棋盤，也可以再微調 */
     if (game.pc) game.swap = { left: SWAP_MAX, pick: -1, on: false };
     render();
@@ -702,46 +749,38 @@
   /* ---------- 開局微調：和電腦玩，出第一手之前可以交換任意兩顆棋子的位置，最多三次 ---------- */
 
   /* game.swap 還在，表示第一手還沒出；on 是正在微調。
-     【微調】在棋盤下方；微調中，上方橫幅的右邊是【完成微調】。電腦先下的局，橫幅右邊是【開始對局】；
-     玩家先下的局，同一個位置是一塊提示「請按 1~9 開始對局」，不是按鈕 */
+     【微調】和【完成微調】疊在橫幅右邊同一格。電腦先下的局，【開始對局】蓋在變暗的數字鍵上；
+     玩家先下的局（包括兩人、三人、四人玩），數字鍵來回亮燈，按任一個數字就開局 */
   function renderTune(sw) {
     var on = !!sw && sw.on;
-    var waitPc = !!sw && !on && isPcTurn();
-    elTune.hidden = !sw || on || sw.left <= 0;
-    /* 還能微調的期間，橫幅照最長的那句話留高度、右邊的按鈕也先佔位置，
+    var canTune = !!sw && !on && sw.left > 0;
+    var pcOpens = !!sw && isPcTurn();
+    /* 兩顆按鈕都先佔位置，橫幅也照最長的那句話留高度，
        進出微調和換棋的時候橫幅才不會忽高忽低、把棋盤推著跑 */
-    var hint = !!sw && !on && !waitPc;
-    /* 按鈕和提示疊在同一格，沒輪到的那個只佔位置，橫幅的寬高才不會跟著變、把棋盤推著跑 */
-    elTuneDone.hidden = !sw;
-    elTuneDone.classList.toggle('spacer', hint);
-    elHint.hidden = !sw;
-    elHint.classList.toggle('spacer', !hint);
-    elHint.setAttribute('aria-hidden', hint ? 'false' : 'true');
-    if (sw && elHint.getAttribute('data-lang') !== MG.lang) {
-      elHint.textContent = '';
-      T.tuneHint.forEach(function (part, i) {
-        if (i) elHint.appendChild(document.createTextNode(' '));
-        var el = document.createElement('span');
-        el.textContent = part;
-        elHint.appendChild(el);
-      });
-      elHint.setAttribute('data-lang', MG.lang);
-    }
-    elTuneDone.disabled = !(on || waitPc);
-    if (sw) setText(elTuneDone, waitPc ? T.tuneStart : T.tuneDone);
-    setText(elBannerSize, sw ? flow(T.tuneBanner(true, SWAP_MAX)) : '');
+    showSlot(elTune, sw, canTune);
+    showSlot(elTuneDone, sw, on);
+    setText(elBannerSize, sw ? flow(T.tuneBanner(SWAP_MAX)) : '');
     elBanner.classList.toggle('tune', !!sw);
-    elBanner.classList.toggle('wait', hint);
-    elBanner.classList.toggle('ready', waitPc);
+    elBanner.classList.toggle('opening', !!sw && !on);
+    elStart.hidden = !pcOpens || on;
+    elDigits.classList.toggle('asleep', pcOpens);
+    /* 亮燈的動畫全在樣式裡，拿掉 wave 就停，沒有計時器要清 */
+    elDigits.classList.toggle('wave', !game.started && !on && !isPcTurn());
     /* 小螢幕：微調結束後橫幅維持同樣的高度，開始下棋時棋盤才不會往上跳 */
     if (sw) {
       elBanner.style.minHeight = '';
-      tuneH = mqCompact.matches ? elBanner.offsetHeight : 0;
+      tuneH = mqCompact.matches ? elBanner.getBoundingClientRect().height : 0;
     } else if (tuneH && mqCompact.matches) {
       elBanner.style.minHeight = tuneH + 'px';
     } else {
       elBanner.style.minHeight = '';
     }
+  }
+
+  function showSlot(btn, present, usable) {
+    btn.hidden = !present;
+    btn.disabled = !usable;
+    btn.classList.toggle('spacer', !usable);
   }
 
   function startTune() {
@@ -750,6 +789,7 @@
     preview = 0;
     Sound.play('page');
     render();
+    elTuneDone.focus({ preventScroll: true });
   }
 
   /* 微調結束（或電腦先下的局按了開始）：清掉選取和提示，輪到電腦就讓電腦下 */
@@ -808,6 +848,7 @@
     else if (game.swap && !game.swap.on && game.swap.left <= 0 && !isPcTurn()) game.swap = null;
     elOrder.focus({ preventScroll: true });
     Sound.play('page');
+    shuffleSong();
     render();
     tell(T.orderNow(game.mode === 'you-first'), true);
   }
@@ -823,7 +864,6 @@
     elTable.hidden = true;
     elMenu.hidden = false;
     document.body.classList.remove('playing');
-    setGuide(false);
   }
 
   /* ---------- 小螢幕：整個對局放進一個畫面 ---------- */
@@ -881,7 +921,7 @@
     fitQueued = true;
     window.requestAnimationFrame(function () {
       fitQueued = false;
-      if (fit()) drawLine(lineCells);
+      if (fit()) drawLines(winLines);
     });
   }
 
@@ -890,16 +930,11 @@
     window.clearTimeout(refitTimer);
     refitTimer = window.setTimeout(function () {
       fitCell = 0;
-      tuneH = 0;
       elBanner.style.minHeight = '';
-      if (game && fit()) drawLine(lineCells);
+      /* 還沒開局就記住現在的橫幅高度，按下開始後棋盤才不會移動 */
+      tuneH = game && game.swap && mqCompact.matches ? elBanner.getBoundingClientRect().height : 0;
+      if (game && fit()) drawLines(winLines);
     }, 250);
-  }
-
-  function setGuide(open) {
-    open = !!open && !!game && mqCompact.matches;
-    document.body.classList.toggle('guide-open', open);
-    elGuideBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
   /* ---------- 語音輔助 ---------- */
@@ -914,13 +949,26 @@
 
   function plain(text) {
     /* 看不見的換行點拿掉；電腦的圖示唸不出來，換成字 */
-    return sayAs(keysWord(String(text)).replace(/[\u200b\u2060]/g, '').replace(/\uD83D\uDCBB/g, T.pcSay || ''));
+    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '')).replace(/\uD83D\uDCBB/g, T.pcSay || ''));
   }
 
   /* 中文語音常唸錯的字，只在唸出來的內容換成同音字，畫面上的字不變：重玩的「重」唸蟲，「乘」唸成 */
+  /* 中文的【我】【💻】【山】是玩家的名字，朗讀時唸成「玩家我」「玩家電腦」「玩家山」；
+     【5】【微調】這些不是名字，照原樣唸 */
+  function sayPlayers(text) {
+    if (!T.sayPlayer || !game) return text;
+    game.players.forEach(function (id) { text = text.split('【' + nameOf(id) + '】').join(T.sayPlayer + nameOf(id)); });
+    return text;
+  }
+
+  /* 朗讀標籤用的名字：電腦的圖示換成字 */
+  function spokenName(id) {
+    return game.pc && id === game.pc && T.pcSay ? T.pcSay : nameOf(id);
+  }
+
   function sayAs(text) {
     if (T.htmlLang !== 'zh-Hant') return text;
-    return text.replace(/重(?=[玩設開])/g, '蟲').replace(/乘/g, '成');
+    return text.replace(/重(?=[玩設開])/g, '蟲').replace(/乘/g, '成').replace(/（罡[^）]*）/g, '').replace(/罡/g, '剛').replace(/(\d)\s*[~∼～]\s*(?=\d)/g, '$1 到 ');
   }
 
   /* 目前語言裝在這台裝置上的語音，沒有就回傳 null */
@@ -970,16 +1018,24 @@
 
   /* 規則裡的算式照唸法換成字 */
   function readable(text) {
-    return plain(String(text).replace(/\s*×\s*/g, T.vTimes).replace(/\s*=\s*/g, T.vEquals));
+    return plain(String(text).replace(/(\d) - (?=\d)/g, '$1' + T.vMinus).replace(/\s*×\s*/g, T.vTimes).replace(/\s*=\s*/g, T.vEquals));
   }
 
   /* 唸規則的這一頁。遊戲朗讀一行一行唸，唸完自動翻到下一頁，不用找按鈕就能聽完整份規則；
      手機朗讀寫進視窗裡的朗讀區，翻頁由玩家自己按 */
   function readStep() {
     if (voice === 'off' || !elRules.open) return;
+    /* 動畫版一幕唸一句，不會自己往下走 */
+    if (ruleKind === 'demo') {
+      var rule = T.demo.rules[demoAt.rule];
+      var line = sentences([demoAt.scene ? '' : readable(rule.title), readable(rule.say[demoAt.scene]), readable(Demo.formula(demoAt.rule, demoAt.scene))].filter(Boolean));
+      if (voice === 'speak' && localVoice()) speakOut(line, true);
+      else sayRules(line);
+      return;
+    }
     var step = T.steps[stepIndex];
     var last = stepIndex === T.steps.length - 1;
-    var parts = [T.vPage(stepIndex + 1, T.steps.length), step.title].concat(step.lines, step.example, last ? T.vRulesEnd : '')
+    var parts = [T.vPage(stepIndex + 1, T.steps.length), step.title].concat(step.lines, stepNote(step), last ? T.vRulesEnd : '')
       .filter(Boolean).map(function (p) { return sentences([readable(p)]); });
     if (voice === 'speak' && localVoice()) {
       stopReading();
@@ -995,11 +1051,15 @@
       });
       return;
     }
-    /* 視窗剛打開時馬上寫，螢幕朗讀常常收不到，所以等一下再寫 */
+    sayRules(parts.join(' '));
+  }
+
+  /* 視窗剛打開時馬上寫，螢幕朗讀常常收不到，所以等一下再寫 */
+  function sayRules(text) {
     var now = ++readId;
     setText(elSayRules, '');
     window.setTimeout(function () {
-      if (now === readId && elRules.open) setText(elSayRules, parts.join(' '));
+      if (now === readId && elRules.open) setText(elSayRules, text);
     }, 400);
   }
 
@@ -1027,6 +1087,27 @@
   }
 
   /* 唸一段話：遊戲朗讀用裝置的語音；手機朗讀（或裝置沒有語音）就寫進朗讀區，讓螢幕朗讀去唸 */
+  /* 首頁的選項，遊戲朗讀時第一次點只唸名稱，同一個再點一次才進入。
+     手機朗讀本來就是點一下聽、點兩下才進入，所以不用再多一層 */
+  var heard = null;
+
+  function unhear() {
+    if (heard) heard.classList.remove('heard');
+    heard = null;
+  }
+
+  function hearFirst(e) {
+    var b = e.target.closest ? e.target.closest('.top-actions button, #menu button') : null;
+    var again = b && b === heard;
+    unhear();
+    if (!b || again || elMenu.hidden || voice !== 'speak' || !localVoice()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    heard = b;
+    b.classList.add('heard');
+    tell(sentences([b.textContent, T.vEnter]), true);
+  }
+
   function tell(text, interrupt) {
     text = plain(text);
     if (voice === 'off' || !text) return;
@@ -1039,7 +1120,7 @@
   function announceMove(ev) {
     if (voice === 'off') return;
     var opt = E.options(game.s);
-    var parts = [T.vMove(tag(ev.player), ev.digit, ev.cell >= 0 ? posOf(ev.cell) : '')].concat(guideLines(opt));
+    var parts = [T.vMove(tag(ev.player), ev.digit, ev.cell >= 0 ? posOf(ev.cell) : ''), ev.product ? equationText() : ''].concat(statusTerms(opt));
     /* 手機朗讀時，出局通知和橫幅本身就會被唸到，這裡不重複 */
     if (voice === 'speak') {
       var note = noticeText();
@@ -1081,7 +1162,7 @@
     for (var d = 1; d <= 9; d++) {
       if (opt.legal[d]) list.push(T.vDigitOpt(d, s.lastDigit ? s.lastDigit * d : 0, opt.cells[d] >= 0 ? posOf(opt.cells[d]) : ''));
     }
-    return T.vDigits(s.lastDigit || 0) + T.vDigitList(list.join(T.vSep2)) + ' ' + T.vAgain;
+    return T.vDigitsHead + T.vDigits(s.lastDigit || 0) + T.vDigitList(list.join(T.vSep2)) + ' ' + T.vAgain;
   }
 
   /* 朗讀時每一段各自成句：沒有標點結尾的補上句號，聽起來才會停頓 */
@@ -1093,20 +1174,20 @@
     }).filter(Boolean).join(' ');
   }
 
-  /* 戰況：開局或目前的提示、剛剛的算式（還沒有人出手）、通知、指引，一段一句 */
+  /* 戰況：開局或目前的提示、剛剛的算式（還沒有人出手）、通知、戰況詞，一段一句 */
   function statusSummary() {
     var opt = E.options(game.s);
     var parts = [];
-    if (game.pc && !game.started) parts.push(T.orderNow(game.mode === 'you-first'));
+    if (game.pc && !game.started && !(game.swap && !game.swap.on)) parts.push(T.orderNow(game.mode === 'you-first'));
     if (!game.s.over) parts.push(bannerText(opt));
     parts.push(equationText(), noticeText());
-    return sentences(parts.concat(guideLines(opt)));
+    return sentences(parts.concat(statusTerms(opt)));
   }
 
   function actionsSummary() {
     var list = [];
     /* 棋盤下方那一排，加上右上角的設定、規則、隱私聲明；畫面上沒有的不唸 */
-    var all = document.querySelectorAll('.top-actions button, #blocks button:not([data-block="actions"]), .banner-btn, #btn-order, #btn-cert, .actions .plain');
+    var all = document.querySelectorAll('.top-actions button, #blocks button:not([data-block="actions"]), .banner-btn, #btn-order, #btn-start, #btn-cert, .actions .plain');
     for (var i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) list.push(all[i].textContent);
     return T.vActions(list.join(T.vSep));
   }
@@ -1377,19 +1458,11 @@
   } catch (err) {
     segmenter = null;
   }
-  var KEEP = /九宮格|九格數字|點擊|三十六個|九九乘法|接龍|佔地|佔土地|搶地|空格|空白格|過河拆橋|抱黑蛋|黑蛋|地雷|連線|連子數|上家|下一位|第一位|下一手|這一手|每一手|出局|乘積|乘不出|乘得出|起頭|下子|棋盤|棋子|色盤|金框|虛線|參賽者|小圖示|圖示|不連網|深淺色|搭橋|多一子|少一位|再按一次|按一下|點一下|第一下|左上角|右上角|取消預覽|隨時可按|標出|剛按的|點選|兩子|設地雷/g;
+  var KEEP = /三十六天罡|藍色虛線|天罡|地久|數字格|點擊|三十六個|九九乘法|接龍|佔地|佔土地|搶地|空格|空白格|過河拆橋|抱黑蛋|黑蛋|地雷|連線|連子數|上家|下一位|第一位|下一手|這一手|每一手|出局|乘積|乘不出|乘得出|起頭|下子|棋盤|棋子|色盤|金框|虛線|參賽者|小圖示|圖示|不連網|深淺色|搭橋|多一子|少一位|再按一次|按一下|點一下|第一下|左上角|右上角|取消預覽|隨時可按|標出|剛按的|點選|兩子|設地雷/g;
   var HAN = /[\u4e00-\u9fff]/;
 
-  /* 手機和直向平板的數字排成一列，不是九宮格，文字跟著改成「九格數字」 */
-  function keysWord(text) {
-    if (!mqCompact.matches || lang !== 'zh') return text;
-    return text.replace(/九宮格選一個數字/g, '九格數字選一個').replace(/九宮格一個數字/g, '九格數字其中一個')
-      .replace(/在九宮格按一個數字/g, '從九格數字按一個').replace(/在九宮格按數字/g, '按九格數字')
-      .replace(/九宮格的?數字/g, '九格數字').replace(/九宮格/g, '九格數字');
-  }
-
   function flow(text) {
-    text = keysWord(text || '');
+    text = text || '';
     if (!text || text.indexOf('\u200b') >= 0) return text;
     /* 數字和後面的量詞、整個算式都不拆開（三種語言都一樣） */
     var s = text.replace(/([\d×=]) (?=[\d×=\u3040-\u30ff\u4e00-\u9fff])/g, '$1\u00a0');
@@ -1418,23 +1491,21 @@
     if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
 
-  function fillParagraphs(el, lines) {
-    var key = keysWord(lines.join('\n'));
-    if (el.filledWith === key) return;
-    el.filledWith = key;
-    while (el.firstChild) el.removeChild(el.firstChild);
-    for (var i = 0; i < lines.length; i++) {
-      var p = document.createElement('p');
-      p.textContent = flow(lines[i]);
-      el.appendChild(p);
-    }
+  function fillTerms(words) {
+    var key = words.join('\n');
+    if (elTerms.filledWith === key) return;
+    elTerms.filledWith = key;
+    elTerms.textContent = '';
+    words.forEach(function (word, i) {
+      if (i) elTerms.appendChild(document.createTextNode(' '));
+      elTerms.appendChild(span('term')).textContent = word;
+    });
   }
 
   function bannerText(opt) {
     var s = game.s;
     var who = tag(s.queue[0]);
-    if (game.swap && !game.swap.on && game.swap.left <= 0) return T.tuneWaitPc;
-    if (game.swap) return T.tuneBanner(game.swap.on, game.swap.left, mqCompact.matches);
+    if (game.swap) return game.swap.on ? T.tuneBanner(game.swap.left) : T.openBanner(!isPcTurn());
     if (isPcTurn()) return T.pcThinking;
     if (preview) return T.bannerPreview(who, preview, s.lastDigit ? s.lastDigit * preview : 0);
     if (opt.mode === 'first') return T.bannerFirst(who, s.minesLeft > 0);
@@ -1443,12 +1514,16 @@
     return T.bannerPlay(who, s.lastDigit, s.minesLeft > 0);
   }
 
+  function winnerTags() {
+    return game.s.winners.map(tag).join(T.andMark);
+  }
+
   function noticeText() {
     var ev = game.ev;
     var s = game.s;
     if (!ev) return '';
     if (s.over) {
-      if (ev.latent) return T.winLatent(tag(s.winner), ev.lineLen);
+      if (ev.latent) return T.winLatent(winnerTags(), ev.lineLen, s.winners.length > 1);
       if (ev.outReason === 'mine') return T.winMine(tag(ev.out), tag(s.winner));
       return T.winLine(tag(s.winner), ev.lineLen);
     }
@@ -1465,52 +1540,17 @@
     return ev.prevDigit + ' × ' + ev.digit + ' = ' + ev.product;
   }
 
-  /* 指引裡說明玩法的句子前面加「規則：」，報告剛才發生什麼的句子不加 */
-  function rule(text) {
-    return T.ruleTag + text;
-  }
-
-  function guideLines(opt) {
-    var ev = game.ev;
+  /* 提示框下緣的戰況詞：現在是哪一種局面、要連幾子。玩法說明都在「規則」裡 */
+  function statusTerms(opt) {
     var s = game.s;
-    var total = game.players.length;
-    var count = s.queue.length;
-    var need = E.needFor(count);
-    var lines = [];
-    if (game.swap && game.swap.on) return [T.swapGuide[0], rule(T.swapGuide[1])];
-    if (game.swap) return [T.swapGuide[0], isPcTurn() ? T.tuneWaitPc : rule(s.minesLeft > 0 ? T.gStart(total) : T.gStartNoMines(total))];
-    if (!ev) {
-      lines.push(rule(s.minesLeft > 0 ? T.gStart(total) : T.gStartNoMines(total)));
-      lines.push(rule(T.gPick));
-      return lines;
-    }
-    if (s.over) {
-      lines.push(T.gOver);
-      if (ev.latent) lines.push(T.gLatent(tag(s.winner)));
-      return lines;
-    }
-    if (ev.type === 'first') {
-      lines.push(rule(s.minesLeft > 0 ? T.gAfterFirst(ev.digit) : T.gAfterFirstNoMines(ev.digit)));
-    } else if (ev.type === 'mine' && s.minesLeft > 0) {
-      lines.push(T.gMoreMines(ev.product, s.minesLeft, ev.digit));
-    } else if (ev.type === 'mine') {
-      lines.push(T.gMinesDone(ev.digit));
-    } else if (ev.type === 'boom') {
-      lines.push(T.gBoom(tag(ev.out), count, need));
-    } else {
-      if (ev.type === 'steal') lines.push(T.gStole(tag(ev.player), tag(ev.from), ev.product));
-      else if (ev.type === 'return') lines.push(T.gReturned(tag(ev.player), ev.product));
-      else lines.push(T.gLast(ev.prevDigit, ev.digit, ev.product));
-      if (ev.outReason === 'bridge') lines.push(T.gBridge(tag(ev.out), tag(ev.player), ev.lineLen, count, need));
-    }
-    if (opt.mode === 'bomb') {
-      lines.push(rule(T.gBombHint(s.lastDigit, tag(s.queue[0]))));
-    } else if (opt.mode === 'steal') {
-      lines.push(rule(T.gStealHint(s.lastDigit, tag(s.queue[0]))));
-    } else if (s.minesLeft === 0 && ev.outReason === '') {
-      lines.push(rule(T.gNeed(count, need)));
-    }
-    return lines;
+    var w = T.terms;
+    if (s.over) return [];
+    var now = s.minesLeft > 0 ? w.mines(s.minesLeft)
+      : opt.mode === 'bomb' ? w.bomb
+      : opt.mode === 'steal' ? w.steal
+      : game.ev && game.ev.outReason === 'bridge' ? w.bridge
+      : w.claim;
+    return [now, w.need(E.needFor(s.queue.length))];
   }
 
   /* 上家剛出的數字：棋子維持原木色，格子裡面下緣一條上家顏色的橫槓，上家的圖示站到數字上 */
@@ -1576,18 +1616,18 @@
       paint(seat, id);
       seat.classList.toggle('out', !alive);
       seat.classList.toggle('turn', id === current);
-      seat.classList.toggle('champion', s.over && s.winner === id);
-      setAttr(seat, 'aria-label', T.seatAria(nameOf(id), alive));
+      seat.classList.toggle('champion', s.winners.indexOf(id) >= 0);
+      setAttr(seat, 'aria-label', T.seatAria(spokenName(id), alive));
     }
 
     /* 九宮格 */
     for (i = 1; i <= 9; i++) {
       var dc = digitCubes[i];
       var pressed = !!ev && ev.digit === i;
-      dc.btn.disabled = locked || !opt.legal[i];
+      dc.btn.disabled = locked || !opt.legal[i] || (!!sw && isPcTurn());
       dc.btn.classList.toggle('pressed', pressed);
       dc.btn.classList.toggle('armed', preview === i);
-      setAttr(dc.btn, 'aria-label', pressed ? T.digitLast(i, nameOf(ev.player)) : String(i));
+      setAttr(dc.btn, 'aria-label', pressed ? T.digitLast(i, spokenName(ev.player)) : String(i));
       showCube(dc, 'n', String(i), 0, '');
     }
     renderLastMark(ev);
@@ -1630,12 +1670,12 @@
         if (cc.btn.hasAttribute('aria-disabled')) cc.btn.removeAttribute('aria-disabled');
       }
       setAttr(cc.btn, 'data-digit', canPick ? String(pick[i]) : '');
-      setAttr(cc.btn, 'aria-label', posOf(i) + T.vComma + (swapping ? T.swapCellAria(s.board[i], sw.pick === i) : T.cellAria(s.board[i], o === E.MINE ? 'mine' : o > 0 ? 'owned' : 'empty', o > 0 ? nameOf(o) : '', canPick)));
+      setAttr(cc.btn, 'aria-label', posOf(i) + T.vComma + (swapping ? T.swapCellAria(s.board[i], sw.pick === i) : T.cellAria(s.board[i], o === E.MINE ? 'mine' : o > 0 ? 'owned' : 'empty', o > 0 ? spokenName(o) : '', canPick)));
     }
 
     prevOwner = s.owner.slice();
-    lineCells = lit.length === winCells.length ? winCells : [];
-    drawLine(lineCells);
+    winLines = lit.length !== winCells.length ? [] : ev && ev.lines ? ev.lines : [winCells];
+    drawLines(winLines);
 
     /* 文字 */
     if (s.over) {
@@ -1657,8 +1697,8 @@
     setText($('notice-text'), flow(note));
     if (note !== '') paint(elNotice, s.over ? s.winner : (ev.outReason === 'bridge' ? ev.player : ev.out));
 
-    setText(elEquation, flow(equationText()));
-    fillParagraphs(elGuide, guideLines(opt));
+    /* 有算式時放在最前面：預覽中是這一手的，其他時候是上家剛下的 */
+    fillTerms((ev && (ev.product || preview) ? [equationText()] : []).concat(statusTerms(opt)));
 
     if (!s.over && s.queue.length > 2) {
       elDeck.hidden = false;
@@ -1678,7 +1718,7 @@
     /* 出局的通知、下一位的提示出現或消失時，版面高度會變，當場量；其他時候等畫面排好再量 */
     var sig = (elNotice.hidden ? '0' : '1') + (elDeck.hidden ? '0' : '1') + (elBanner.hidden ? '0' : '1');
     if (!fitCell || sig !== fitSig) {
-      if (fit()) drawLine(lineCells);
+      if (fit()) drawLines(winLines);
       if (!fitSig && mqCompact.matches) refitSoon();
     } else {
       fitLater();
@@ -1686,13 +1726,26 @@
     fitSig = sig;
   }
 
+  /* 好幾人同時獲勝時，一人一條線 */
+  function drawLines(lines) {
+    while (elLines.length < lines.length) addLine();
+    elLines.forEach(function (el, i) { drawLine(el, lines[i]); });
+  }
+
+  function addLine() {
+    var el = document.createElement('div');
+    el.className = 'win-line';
+    el.hidden = true;
+    elBoard.appendChild(el);
+    elLines.push(el);
+  }
+
   /* 畫一條線貫穿連線的棋子 */
-  function drawLine(cells) {
-    if (!elLine) return;
+  function drawLine(el, cells) {
     if (!cells || cells.length < 2) {
-      elLine.hidden = true;
-      elLine.classList.remove('show');
-      elLine.dataset.key = '';
+      el.hidden = true;
+      el.classList.remove('show');
+      el.dataset.key = '';
       return;
     }
     var a = cellCubes[cells[0]].btn;
@@ -1703,18 +1756,18 @@
     var dy = b.offsetTop + b.offsetHeight / 2 - ay;
     var angle = Math.atan2(dy, dx);
     var extra = a.offsetWidth * 0.38;
-    elLine.style.left = (ax - Math.cos(angle) * extra) + 'px';
-    elLine.style.top = (ay - Math.sin(angle) * extra - 2) + 'px';
-    elLine.style.width = (Math.sqrt(dx * dx + dy * dy) + extra * 2) + 'px';
-    elLine.style.setProperty('--a', angle.toFixed(4) + 'rad');
-    elLine.style.setProperty('--d', (0.6 + cells.length * 0.13).toFixed(2) + 's');
+    el.style.left = (ax - Math.cos(angle) * extra) + 'px';
+    el.style.top = (ay - Math.sin(angle) * extra - 2) + 'px';
+    el.style.width = (Math.sqrt(dx * dx + dy * dy) + extra * 2) + 'px';
+    el.style.setProperty('--a', angle.toFixed(4) + 'rad');
+    el.style.setProperty('--d', (0.6 + cells.length * 0.13).toFixed(2) + 's');
     var key = cells.join(',');
-    elLine.hidden = false;
-    if (elLine.dataset.key !== key) {
-      elLine.dataset.key = key;
-      elLine.classList.remove('show');
-      void elLine.offsetWidth;
-      elLine.classList.add('show');
+    el.hidden = false;
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
     }
   }
 
@@ -1730,12 +1783,8 @@
       elBoard.appendChild(cell);
       cellCubes.push(makeCube(cell, true));
     }
-    elLine = document.createElement('div');
-    elLine.className = 'win-line';
-    elLine.hidden = true;
-    elBoard.appendChild(elLine);
+    addLine();
     window.addEventListener('resize', function () {
-      if (!mqCompact.matches) setGuide(false);
       if (elRules.open) renderStep();
       render();
       fitCell = 0;
@@ -1749,6 +1798,7 @@
       digit.className = 'block digit';
       digit.dataset.digit = String(i);
       digit.setAttribute('aria-label', String(i));
+      digit.style.setProperty('--k', String(i - 1));
       elDigits.appendChild(digit);
       digitCubes[i] = makeCube(digit, false);
       showCube(digitCubes[i], 'n', String(i), 0, '');
@@ -1767,7 +1817,9 @@
     bindChoice('theme', theme, function (v) { theme = v === 'light' ? 'light' : 'dark'; applyTheme(); });
     bindChoice('lang', lang, function (v) { lang = v === 'en' || v === 'ja' ? v : 'zh'; applyLang(); });
     bindChoice('sound', soundOn ? 'on' : 'off', function (v) { soundOn = v !== 'off'; applySound(); Sound.play('tap'); });
-    bindChoice('music', music, function (v) { music = v; musicStarted = true; if (v !== 'off') applySong(); Sound.setMusic(v !== 'off'); });
+    $('music-pick').value = music;
+    $('music-pick').addEventListener('change', pickMusic);
+    if (music !== 'off') applySong();
     bindChoice('cb', cbOn ? 'on' : 'off', function (v) { cbOn = v === 'on'; applyCb(); });
     bindChoice('voice', voice, function (v) { voice = v === 'reader' || (v === 'speak' && canSpeak()) ? v : 'off'; applyVoice(); });
     if (!canSpeak()) $('voice-speak-opt').hidden = true;
@@ -1783,6 +1835,7 @@
     elBlocks.hidden = voice === 'off';
     $('btn-privacy').addEventListener('click', openPrivacy);
     $('btn-privacy-close').addEventListener('click', closePrivacy);
+    elPrivacy.addEventListener('close', function () { if (voice === 'speak') stopReading(); });
     elPrivacy.addEventListener('click', function (e) { if (e.target === elPrivacy) closePrivacy(); });
     $('btn-settings').addEventListener('click', openSettings);
     $('btn-settings-close').addEventListener('click', closeSettings);
@@ -1800,6 +1853,7 @@
     /* 點視窗外面的暗處也能關 */
     elSettings.addEventListener('click', function (e) { if (e.target === elSettings) closeSettings(); });
 
+    document.addEventListener('click', hearFirst, true);
     var modes = document.querySelectorAll('.mode');
     for (i = 0; i < modes.length; i++) {
       modes[i].addEventListener('click', function (e) {
@@ -1858,7 +1912,6 @@
       el.addEventListener('click', onBlock);
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && document.body.classList.contains('guide-open')) { setGuide(false); return; }
       /* 微調時按 Esc：有選到棋子就先取消選取，否則等於「完成微調」 */
       if (game && game.swap && game.swap.on && e.key === 'Escape' && !elRules.open && !elPalette.open && !elSettings.open && !elPrivacy.open) {
         if (game.swap.pick >= 0) { game.swap.pick = -1; render(); }
@@ -1878,7 +1931,6 @@
     /* 點空白處（或不能選的方塊）就取消預覽 */
     document.addEventListener('click', function (e) {
       if (!preview) return;
-      if (e.target.closest && e.target.closest('#btn-guide, #info, #guide-mask')) return;
       var b = clicked(e);
       if (b && !isOff(b)) return;
       if (b && voice === 'speak' && b.classList.contains('cell')) return;
@@ -1889,10 +1941,8 @@
     elUndo.addEventListener('click', undo);
     elTune.addEventListener('click', startTune);
     elOrder.addEventListener('click', function () { if (game) setOrder(game.mode === 'you-first' ? 'second' : 'first'); });
-    elGuideBtn.addEventListener('click', function () { setGuide(!document.body.classList.contains('guide-open')); });
-    $('btn-guide-close').addEventListener('click', function () { setGuide(false); });
-    $('guide-mask').addEventListener('click', function () { setGuide(false); });
     elTuneDone.addEventListener('click', endSwap);
+    elStart.addEventListener('click', endSwap);
     $('btn-same').addEventListener('click', function () {
       if (!game) return;
       var again = function () { if (game) start(game.mode, game.board, game.mines, game.nameSet); };
@@ -1925,7 +1975,26 @@
     elCert.addEventListener('close', function () { cert = null; });
     $('btn-rule').addEventListener('click', function () { openRules(); });
     $('btn-skip').addEventListener('click', closeRules);
+    $('rule-kinds').addEventListener('click', function (e) { if (e.target.dataset.kind) pickKind(e.target.dataset.kind); });
+    showDemo = Demo.create({
+      seats: $('demo-seats'),
+      board: $('demo-board'),
+      keys: $('demo-keys'),
+      eq: $('demo-eq'),
+      dots: $('demo-dots'),
+      paint: paint,
+      unpaint: unpaint
+    });
+    window.addEventListener('resize', function () { if (elRules.open && ruleKind === 'demo') renderDemo(); });
+    /* 點棋盤也能走下一幕；最後一幕不算，才不會不小心關掉規則 */
+    $('demo-board').addEventListener('click', function () {
+      if (demoAt.rule < Demo.size - 1 || demoAt.scene < Demo.scenes(demoAt.rule) - 1) demoNext();
+    });
     $('btn-prev').addEventListener('click', function () {
+      if (ruleKind === 'demo') {
+        demoPrev();
+        return;
+      }
       if (stepIndex > 0) {
         stepIndex--;
         Sound.play('page');
@@ -1934,6 +2003,10 @@
       }
     });
     $('btn-next').addEventListener('click', function () {
+      if (ruleKind === 'demo') {
+        demoNext();
+        return;
+      }
       if (stepIndex < T.steps.length - 1) {
         stepIndex++;
         Sound.play('page');
@@ -1972,7 +2045,83 @@
 
   /* ---------- 規則逐步說明 ---------- */
 
+  /* 規則有兩種看法，玩家自己選，選了就記住：demo 動畫版、text 文字版 */
+  /* 每一頁最下面的框：多半是例子；鍵盤用法只在電腦上顯示，手機和平板用不到 */
+  function stepNote(step) {
+    return step.example || (mqCompact.matches || mqTouch.matches ? '' : step.keys);
+  }
+
+  function renderKind() {
+    var demo = ruleKind === 'demo';
+    $('rules-demo').hidden = !demo;
+    $('rules-text').hidden = demo;
+    [].forEach.call($('rule-kinds').children, function (b) { b.setAttribute('aria-pressed', b.dataset.kind === ruleKind ? 'true' : 'false'); });
+  }
+
+  function pickKind(kind) {
+    if (kind === ruleKind) return;
+    ruleKind = kind;
+    save('mg.rules', kind);
+    Sound.play('page');
+    elRules.scrollTop = 0;
+    renderStep();
+    readStep();
+  }
+
+  function demoGo(rule, scene) {
+    demoAt = { rule: rule, scene: scene };
+    Sound.play('page');
+    renderStep();
+    readStep();
+  }
+
+  function demoNext() {
+    if (demoAt.scene < Demo.scenes(demoAt.rule) - 1) demoGo(demoAt.rule, demoAt.scene + 1);
+    else if (demoAt.rule < Demo.size - 1) demoGo(demoAt.rule + 1, 0);
+    else closeRules();
+  }
+
+  function demoPrev() {
+    if (demoAt.scene > 0) demoGo(demoAt.rule, demoAt.scene - 1);
+    else if (demoAt.rule > 0) demoGo(demoAt.rule - 1, Demo.scenes(demoAt.rule - 1) - 1);
+  }
+
+  function renderDemo() {
+    var r = demoAt.rule;
+    var n = demoAt.scene;
+    var rule = T.demo.rules[r];
+    var lastScene = n === Demo.scenes(r) - 1;
+    var end = lastScene && r === Demo.size - 1;
+    setText($('demo-count'), T.stepCount(r + 1, Demo.size));
+    setText($('step-title'), rule.title);
+    var nav = $('demo-nav');
+    if (nav.dataset.lang !== lang) {
+      nav.dataset.lang = lang;
+      nav.textContent = '';
+      nav.setAttribute('aria-label', T.demo.navLabel);
+      T.demo.rules.forEach(function (item, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        /* 名稱分成兩段的，手機上排成兩行 */
+        item.nav.forEach(function (part) { b.appendChild(document.createElement('b')).textContent = part; });
+        b.addEventListener('click', function () { demoGo(i, 0); });
+        nav.appendChild(b);
+      });
+    }
+    [].forEach.call(nav.children, function (b, i) { b.setAttribute('aria-current', i === r ? 'true' : 'false'); });
+    showDemo(r, n, T.demo);
+    setText($('demo-say'), flow(rule.say[n]));
+    $('btn-prev').disabled = r === 0 && n === 0;
+    setText($('btn-next'), end ? T.startPlay : lastScene ? T.demo.nextRule : T.next);
+    setText($('btn-skip'), end ? T.close : T.skip);
+  }
+
   function renderStep() {
+    renderKind();
+    if (ruleKind === 'demo') {
+      renderDemo();
+      return;
+    }
     var step = T.steps[stepIndex];
     setText($('step-count'), T.stepCount(stepIndex + 1, T.steps.length));
     setText($('step-title'), step.title);
@@ -1986,7 +2135,8 @@
       p.appendChild(document.createTextNode(flow(step.lines[i])));
       body.appendChild(p);
     }
-    setText($('step-example'), flow(step.example));
+    setText($('step-example'), flow(stepNote(step)));
+    $('step-example').hidden = !stepNote(step);
     var dots = $('step-dots').children;
     for (var d = 0; d < dots.length; d++) dots[d].className = d === stepIndex ? 'on' : '';
     $('btn-prev').disabled = stepIndex === 0;
@@ -1996,10 +2146,15 @@
 
   function openRules() {
     stepIndex = 0;
-    renderStep();
-    if (elRules.open) return;
+    demoAt = { rule: 0, scene: 0 };
+    if (elRules.open) {
+      renderStep();
+      return;
+    }
     if (typeof elRules.showModal === 'function') elRules.showModal();
     else elRules.setAttribute('open', '');
+    /* 金線要量棋子的位置，視窗打開之後才畫 */
+    renderStep();
     $('btn-next').focus();
     readStep();
   }
@@ -2093,8 +2248,8 @@
     var keys = $('tour-keys');
     box.textContent = '';
     keys.textContent = '';
-    box.setAttribute('aria-label', T.statics['blk-board']);
-    keys.setAttribute('aria-label', T.statics['blk-digits']);
+    box.setAttribute('aria-label', elBoard.getAttribute('aria-label'));
+    keys.setAttribute('aria-label', elDigits.getAttribute('aria-label'));
     (t.last || (t.swap && tour.done) ? TOUR_SWAPPED : TOUR_BOARD).forEach(function (v) {
       var b = tourButton(box, v, tourTap);
       var own = !!t.own && t.own.indexOf(v) >= 0;

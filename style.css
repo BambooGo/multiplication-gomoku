@@ -351,10 +351,12 @@ main {
 }
 
 .banner {
-  min-height: 4.4em;
+  min-height: 6.2em;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   font-size: 1.1rem;
 }
 
@@ -803,19 +805,6 @@ main {
   box-shadow: 0 0 0 3px var(--ebony-3), 0 0 0 5px #ffffff, 0 0 0 8px #ffd24a, 0 0 22px 10px rgba(255, 226, 130, 0.8);
 }
 
-.equation {
-  margin: 0;
-  min-width: 7.2em;
-  padding: 2px 18px 2px 4px;
-  color: var(--gold);
-  border-right: 1px solid var(--panel-line);
-  font-family: Arial, "Microsoft JhengHei", sans-serif;
-  font-size: 1.7rem;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -837,36 +826,6 @@ main {
   border: 1px solid var(--ebony-gold);
   border-radius: 18px;
   box-shadow: 0 14px 30px var(--shadow), inset 0 0 0 5px var(--ebony-3), inset 0 0 0 6px rgba(217, 173, 85, 0.4), inset 0 0 40px rgba(0, 0, 0, 0.8);
-}
-
-/* 算式和說明收在同一塊板子上 */
-.info {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 16px;
-  align-items: center;
-  padding: 12px 16px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-left: 5px solid var(--gold);
-  border-radius: 12px;
-  box-shadow: 0 5px 12px var(--shadow);
-}
-
-.guide p {
-  margin: 0 0 6px;
-}
-
-.guide p:last-child {
-  margin-bottom: 0;
-}
-
-.guide-tip {
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--panel-line);
-  font-size: 0.92em;
 }
 
 /* ---------- 規則（逐步說明） ---------- */
@@ -1124,16 +1083,6 @@ main {
   cursor: pointer;
 }
 
-/* 依文字長短分寬度 */
-.opt-fit label {
-  flex: 1 1 auto;
-}
-
-.opt-fit label span {
-  padding-left: 6px;
-  padding-right: 6px;
-}
-
 .opt input {
   position: absolute;
   opacity: 0;
@@ -1279,19 +1228,6 @@ main {
 
   .field { order: 2; }
   .actions { order: 3; }
-  .info { order: 4; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-
-  .equation {
-    min-width: 0;
-    padding: 0 0 8px;
-    font-size: clamp(1.15rem, 6vw, 1.7rem);
-    line-height: 1.3;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    border-right: 0;
-    border-bottom: 1px solid var(--panel-line);
-  }
-
   .pad {
     position: fixed;
     left: 0;
@@ -1379,10 +1315,6 @@ main {
 
   .actions {
     gap: 8px;
-  }
-
-  .guide {
-    overflow-wrap: anywhere;
   }
 }
 
@@ -1845,7 +1777,7 @@ html[lang="en"] .intro-name {
   .play .intro-stage { animation: intro-show 0.5s ease-out both; }
 }
 
-/* ---------- 開局微調：【微調】在棋盤下方，微調中橫幅右邊多一顆【完成微調】 ---------- */
+/* ---------- 開局微調：橫幅右邊的【微調】／【完成微調】 ---------- */
 
 /* 還能微調的期間，橫幅固定成「最長那句話加一顆按鈕」的高度。
    .banner-size 是看不見的那句話，只用來撐高度，進出微調和換棋時棋盤才不會上下移動 */
@@ -1857,7 +1789,7 @@ html[lang="en"] .intro-name {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
 }
 
 .banner.tune .banner-size,
@@ -1878,110 +1810,161 @@ html[lang="en"] .intro-name {
   white-space: nowrap;
 }
 
-.banner-btn.spacer,
-.banner-hint.spacer {
+.banner-btn.spacer {
   visibility: hidden;
 }
 
-/* 玩家先下的局，右邊是提示不是按鈕：刻進橫幅裡的凹槽（底色深一點、內側有陰影），
-   字跟橫幅同色，下面一個小箭頭指向數字鍵。排成兩行，和按鈕疊在同一格 */
-.banner-hint {
-  grid-area: 1 / 2;
-  justify-self: center;
-  box-sizing: border-box;
-  padding: 7px 14px 5px;
-  border: 1px solid rgba(0, 0, 0, 0.38);
-  border-radius: 10px;
-  background-color: rgba(0, 0, 0, 0.2);
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 rgba(255, 255, 255, 0.38);
-  color: inherit;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.06em;
-  text-align: center;
+/* 戰況詞：收在橫幅最下面一條深色帶裡，用細線隔開，字跟橫幅同色。
+   負邊界讓深色帶貼齊橫幅的左右和下緣，多出來的由橫幅的圓角切掉 */
+.banner {
+  --pad-x: 14px;
+  overflow: hidden;
+  padding: 10px var(--pad-x) 0;
+}
+
+.banner-terms {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  margin: 0 calc(var(--pad-x) * -1);
+  padding: 4px 4px 7px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+
+.banner:not(.tune) .banner-text {
+  margin: auto;
+}
+
+.banner.tune .banner-terms {
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: end;
+}
+
+.term {
+  position: relative;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
   white-space: nowrap;
-  cursor: default;
 }
 
-html[lang^="zh"] .banner-hint {
-  font-family: "DFKai-SB", "BiauKai", "Microsoft JhengHei", serif;
-  font-size: 1.08rem;
-}
-
-html[lang="ja"] .banner-hint {
-  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
-}
-
-html[lang="en"] .banner-hint {
-  letter-spacing: 0.01em;
-}
-
-.banner-hint span {
-  display: block;
-}
-
-.banner-hint::after {
+.term + .term::before {
   content: "";
-  display: block;
-  width: 7px;
-  height: 7px;
-  margin: 1px auto 2px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
-  animation: hint-nod 1.6s ease-in-out infinite;
+  position: absolute;
+  top: 0.15em;
+  bottom: 0.15em;
+  left: -0.13em;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.45;
 }
 
-@keyframes hint-nod {
-  0%, 100% { transform: translateY(-2px) rotate(45deg); opacity: 0.55; }
-  50% { transform: translateY(1px) rotate(45deg); opacity: 1; }
+@media (max-width: 980px) {
+  .banner {
+    --pad-x: 10px;
+    padding-top: 7px;
+  }
 }
 
+/* ---------- 開局：電腦先下時【開始對局】蓋在變暗的數字鍵上；玩家先下時數字鍵來回亮燈 ---------- */
+
+.start-btn {
+  grid-area: d;
+  z-index: 4;
+  min-width: calc(var(--key) * 3);
+  height: var(--key);
+  padding: 0 14px;
+  font-size: 1.15rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.digits.asleep .digit:disabled {
+  opacity: 0.3;
+  filter: saturate(0.6) brightness(0.75);
+}
+
+/* 由左到右一趟、由右到左一趟。去程的燈是 ::before，回程是 ::after，
+   同一個循環裡各亮一次；--k 是第幾個（0 到 8） */
+.digits.wave .digit {
+  --beat: 0.13s;
+  animation: wave-hop calc(var(--beat) * 16) ease-in-out calc(var(--beat) * var(--k)) infinite;
+}
+
+.digits.wave .tilt {
+  animation: wave-hop calc(var(--beat) * 16) ease-in-out calc(var(--beat) * (16 - var(--k))) infinite;
+}
+
+/* 燈是一圈乾淨的金框，不加光暈；貼在棋子正面前方，跟著棋子一起跳 */
+.digits.wave .tilt::before,
+.digits.wave .tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--pick);
+  border-radius: 7px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(1px);
+  animation: wave-light calc(var(--beat) * 16) ease-in-out calc(var(--beat) * var(--k)) infinite;
+}
+
+.digits.wave .tilt::after {
+  animation-delay: calc(var(--beat) * (16 - var(--k)));
+}
+
+@keyframes wave-hop {
+  0%, 24%, 100% { translate: 0 0; }
+  10% { translate: 0 -5px; }
+}
+
+@keyframes wave-light {
+  0%, 26%, 100% { opacity: 0; }
+  10% { opacity: 1; }
+}
+
+/* 減少動態效果時不跑燈，九個數字都加上固定的金框 */
 @media (prefers-reduced-motion: reduce) {
-  .banner-hint::after { animation: none; }
-}
+  .digits.wave .digit,
+  .digits.wave .tilt,
+  .digits.wave .tilt::before,
+  .digits.wave .tilt::after {
+    animation: none;
+  }
 
-.banner-hint[hidden] {
-  display: none;
+  .digits.wave .tilt::before {
+    opacity: 0.8;
+  }
 }
 
 /* 開局提示照詞組斷行，兩行排平均 */
-.banner.tune.wait .banner-text,
-.banner.tune.ready .banner-text {
+.banner.tune.opening .banner-text {
   text-wrap: balance;
 }
 
-html[lang^="zh"] .banner.tune.wait .banner-text,
-html[lang^="zh"] .banner.tune.ready .banner-text {
+html[lang^="zh"] .banner.tune.opening .banner-text {
   word-break: keep-all;
 }
 
-/* 右邊有【開始對局】或提示時，字隨寬度縮一點，才放得下整齊的兩行 */
+/* 右邊有【微調】時，字隨寬度縮一點，才放得下整齊的兩行 */
 @media (max-width: 480px) {
-  .banner.tune.wait,
-  .banner.tune.ready {
-    gap: 8px;
-    padding-left: 10px;
-    padding-right: 10px;
+  .banner.tune.opening {
+    column-gap: 8px;
   }
 
-  html[lang^="zh"] .banner.tune.wait .banner-text,
-  html[lang^="zh"] .banner.tune.ready .banner-text {
+  html[lang^="zh"] .banner.tune.opening .banner-text {
     font-size: min(1rem, 3.9vw);
   }
 }
 
 @media (max-width: 340px) {
-  html[lang^="zh"] .banner.tune.wait .banner-text,
-  html[lang^="zh"] .banner.tune.ready .banner-text {
+  html[lang^="zh"] .banner.tune.opening .banner-text {
     font-size: 0.875rem;
   }
 }
 
-.banner-btn[hidden],
-.actions .plain[hidden] {
+.banner-btn[hidden] {
   display: none;
 }
 
@@ -1990,24 +1973,9 @@ html[lang^="zh"] .banner.tune.ready .banner-text {
     padding: 6px 10px;
     font-size: 0.9rem;
   }
-
-  .banner-hint {
-    padding: 6px 10px 4px;
-    font-size: 0.9rem;
-  }
-
-  html[lang^="zh"] .banner-hint {
-    font-size: 0.98rem;
-  }
 }
 
-/* ---------- 小螢幕：整個對局放進一個畫面，戰況指引點了才打開 ---------- */
-
-.guide-btn,
-.guide-head,
-.guide-mask {
-  display: none;
-}
+/* ---------- 小螢幕：整個對局放進一個畫面 ---------- */
 
 @media (max-width: 980px) {
   body.playing {
@@ -2040,10 +2008,11 @@ html[lang^="zh"] .banner.tune.ready .banner-text {
     gap: 8px;
   }
 
-  /* 橫幅固定留兩行的高度，換人時棋盤才不會跟著上下移動 */
+  /* 橫幅固定留兩行字加一排戰況詞的高度，換人時棋盤才不會跟著上下移動 */
   .banner {
     position: static;
-    min-height: calc(2.7em + 14px);
+    min-height: calc(2.7em + 48px);
+    gap: 4px;
     line-height: 1.35;
   }
 
@@ -2068,50 +2037,6 @@ html[lang^="zh"] .banner.tune.ready .banner-text {
     white-space: nowrap;
   }
 
-  .guide-btn {
-    display: inline-block;
-  }
-
-  .info {
-    display: none;
-  }
-
-  body.guide-open .info {
-    display: grid;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 45;
-    max-height: 70vh;
-    max-height: 70dvh;
-    overflow-y: auto;
-    padding: 12px 16px calc(16px + var(--sab, env(safe-area-inset-bottom, 0px)));
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
-  }
-
-  body.guide-open .guide-mask {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 44;
-    background: rgba(5, 3, 2, 0.5);
-  }
-
-  .guide-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: var(--gold);
-    font-weight: 700;
-  }
-
-  .guide-close {
-    padding: 0 12px;
-    font-size: 1.3rem;
-    line-height: 1.4;
-  }
 }
 
 /* 手機寬度的首頁標誌太小，45 顆垂珠會糊掉，改用刻製版；進場動畫另外複製了一份零件，不受影響 */
@@ -2160,6 +2085,33 @@ html.phrases[lang^="zh"] .banner-text {
 .privacy-text {
   margin: 0 0 18px;
   line-height: 1.8;
+}
+
+.privacy-body {
+  margin-bottom: 4px;
+  padding-right: 10px;
+  overflow-wrap: anywhere;
+}
+
+.privacy-body:focus-visible {
+  outline: 2px solid rgba(217, 173, 85, 0.5);
+  outline-offset: -1px;
+}
+
+.privacy-body .privacy-text {
+  margin: 0 0 6px;
+}
+
+.privacy-body h3 {
+  margin: 14px 0 4px;
+  color: var(--ebony-gold);
+  font-size: 1.02rem;
+}
+
+.privacy-body p {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  line-height: 1.65;
 }
 
 .opt-long legend {
@@ -2348,7 +2300,13 @@ html.cb .seat.absent::after {
   min-width: 0;
   padding: 6px 4px;
   font-size: 0.9rem;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: pre;
+}
+
+/* 中文的棋盤、數字格下面多一行正式名稱，要寬一點 */
+html[lang^="zh"] .blocks .plain {
+  flex: 1 1 auto;
 }
 
 .blocks .plain[aria-pressed="true"] {
@@ -2429,7 +2387,9 @@ html.cb .seat.absent::after {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2px;
+  /* 選到時的白框往外佔 5px，留夠位置才不會被切掉；負的邊界讓版面維持原樣 */
+  margin: -3px;
+  padding: 5px;
 }
 
 .set-panel[hidden] {
@@ -2595,14 +2555,64 @@ html.cb .seat.absent::after {
   min-width: 0;
 }
 
-/* 英文字比較長，窄螢幕和手機橫放時，音樂和語言的名稱自己一列 */
+/* 背景音樂：下拉選單 */
+.settings .opt.opt-menu .menu-name {
+  flex: none;
+  width: 6.4em;
+  min-width: 0;
+  color: var(--ebony-gold);
+  font-weight: 700;
+}
+
+.settings .opt-menu select {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 10px;
+  color: #f3e8d2;
+  background: #2a1c14;
+  border: 1px solid var(--ebony-gold);
+  border-radius: 9px;
+  font: inherit;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.settings .opt-menu select:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.settings .opt-menu option {
+  color: #f3e8d2;
+  background: #2a1c14;
+}
+
+/* 名稱欄的寬度跟其他列的 legend 一樣，選單才對得齊 */
+@media (max-width: 480px) {
+  .settings .opt.opt-menu .menu-name,
+  .settings .opt-menu select {
+    font-size: 0.92rem;
+  }
+}
+
 @media (max-width: 420px), (max-height: 520px) {
-  html[lang="en"] .settings .opt.opt-fit,
+  .settings .opt.opt-menu .menu-name {
+    width: 6em;
+  }
+}
+
+@media (max-width: 340px), (max-height: 520px) and (min-width: 560px) {
+  .settings .opt.opt-menu .menu-name {
+    width: 5em;
+  }
+}
+
+/* 英文字比較長，窄螢幕和手機橫放時，語言的名稱自己一列 */
+@media (max-width: 420px), (max-height: 520px) {
   html[lang="en"] .settings .opt.opt-lang {
     flex-wrap: wrap;
   }
 
-  html[lang="en"] .settings .opt.opt-fit legend,
   html[lang="en"] .settings .opt.opt-lang legend {
     float: none;
     flex: 1 1 100%;
@@ -2691,6 +2701,10 @@ html.cb .seat.absent::after {
     padding: 0 10px;
     font-size: 0.9rem;
     line-height: 30px;
+  }
+
+  .pad.vs .start-btn {
+    grid-area: 2 / 1 / 3 / 10;
   }
 }
 
@@ -2832,6 +2846,432 @@ html.cb .seat.absent::after {
 
   .tour-text {
     margin-top: 0;
+  }
+}
+
+/* 首頁：遊戲朗讀剛唸過的選項，再按一次才進入 */
+.heard {
+  outline: 3px dashed #ffd24a;
+  outline-offset: 3px;
+}
+
+/* ---------- 規則：動畫版和文字版 ---------- */
+
+.rule-kinds {
+  display: inline-flex;
+  margin: 0 0 10px;
+  border: 1px solid rgba(217, 173, 85, 0.6);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.rule-kinds button {
+  padding: 5px 10px;
+  color: rgba(243, 232, 210, 0.78);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.rule-kinds button[aria-pressed="true"] {
+  color: #17100c;
+  background: linear-gradient(180deg, #f0cd80, var(--ebony-gold) 60%, #b98a3c);
+  font-weight: 700;
+}
+
+.rule-kinds button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* 頁數在內容區最下方的右端，左邊的圓點是走到第幾步 */
+.rule-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--ebony-gold);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.rule-foot .step-dots {
+  margin: 0;
+}
+
+#rules-text .rule-foot {
+  margin-top: 14px;
+}
+
+.demo-body {
+  display: flex;
+  flex-direction: column;
+}
+
+#rules .step-actions {
+  margin-top: 10px;
+}
+
+#rules .step-actions .plain {
+  white-space: nowrap;
+}
+
+.demo-main[hidden] {
+  display: none;
+}
+
+.demo-board {
+  position: relative;
+  cursor: pointer;
+}
+
+.demo-tile {
+  height: 46px;
+  color: #3a2312;
+  background: linear-gradient(170deg, #f3e6cd, #e2cda9);
+  border: 1px solid rgba(40, 22, 6, 0.7);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 #a98f68;
+  font-family: Arial, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 44px;
+  text-align: center;
+}
+
+.demo-main {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.demo-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 12px;
+  border-right: 1px solid var(--gold-soft);
+}
+
+.demo-nav button {
+  padding: 7px 6px;
+  color: rgba(243, 232, 210, .78);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: .95rem;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.demo-nav button[aria-current="true"] {
+  color: #17100c;
+  background: linear-gradient(180deg, #f0cd80, var(--ebony-gold) 60%, #b98a3c);
+  font-weight: 700;
+}
+
+.demo-nav button:focus-visible {
+  outline: 2px solid #fff;
+}
+
+.demo-seats {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  margin: 0 0 8px;
+}
+
+.demo-seats .seat {
+  width: 36px;
+  height: 36px;
+  font-size: 1.1rem;
+  flex: none;
+  cursor: default;
+  transition: opacity .5s, transform .3s;
+}
+
+.demo-seats i {
+  color: var(--ebony-gold);
+  font-style: normal;
+  opacity: .7;
+}
+
+.demo-board .flip {
+  animation: demo-flip .55s ease both;
+}
+
+@keyframes demo-flip { 0% { transform: rotateY(90deg); } 60% { transform: rotateY(-14deg); } 100% { transform: none; } }
+.demo-board .hint {
+  outline: 2px dashed #5b9bd5;
+  outline-offset: -4px;
+}
+
+.demo-board .pick {
+  box-shadow: 0 0 0 3px #ffd24a, 0 0 10px 3px rgba(255, 210, 74, .55);
+}
+
+.demo-board .ring {
+  box-shadow: 0 0 0 3px #ff5a4a, 0 0 10px 3px rgba(255, 90, 74, .6);
+}
+
+.demo-keys {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.demo-keys span {
+  padding: 4px 0;
+  color: #3a2a1c;
+  background: linear-gradient(180deg, #f3e6cc, #dcc8a2);
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: .9rem;
+  text-align: center;
+  opacity: .5;
+  transition: transform .2s, opacity .2s;
+}
+
+.demo-keys .on {
+  opacity: 1;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #ffd24a, 0 0 9px 2px rgba(255, 210, 74, .6);
+}
+
+.demo-keys.all span {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #ffd24a;
+}
+
+.demo-eq {
+  height: 2.2rem;
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 2.2rem;
+  color: #ffd96b;
+  white-space: nowrap;
+}
+
+.demo-eq.pop {
+  animation: demo-pop .45s ease both;
+}
+
+@keyframes demo-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: none; opacity: 1; } }
+.demo-say {
+  min-height: 5.2em;
+  margin: 4px 0 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.demo-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+}
+
+.demo-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(220, 178, 95, .3);
+}
+
+.demo-dots .on {
+  background: #dcb25f;
+}
+
+.demo-nav b {
+  font-weight: inherit;
+}
+
+html[lang="en"] .demo-say {
+  min-height: 6.4em;
+}
+
+@media (max-width: 480px) {
+  .demo-main {
+    grid-template-columns: 50px minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .demo-nav {
+    gap: 3px;
+    padding-right: 6px;
+  }
+
+  .demo-nav button {
+    padding: 5px 0;
+    font-size: 0.86rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  html[lang="en"] .demo-nav button,
+  html[lang="ja"] .demo-nav button {
+    font-size: 0.8rem;
+  }
+
+  .demo-nav b {
+    display: block;
+  }
+
+  .demo-seats {
+    gap: 4px;
+    height: 46px;
+    margin-bottom: 5px;
+  }
+
+  .demo-seats .seat {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+
+  .demo-eq {
+    height: 1.9rem;
+    margin-top: 6px;
+    font-size: 1.3rem;
+    line-height: 1.9rem;
+  }
+
+  .demo-say {
+    min-height: 4.7em;
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+
+  html[lang="en"] .demo-say {
+    min-height: 6.2em;
+  }
+
+  #rules .step-actions .plain {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+}
+
+/* 小手機：把四個頭像、三顆按鈕和語言選單都收進來 */
+@media (max-width: 380px) {
+  #rules .lang-in-rules span {
+    display: none;
+  }
+
+  .demo-nav button {
+    font-size: 0.8rem;
+  }
+
+  html[lang="en"] .demo-nav button,
+  html[lang="ja"] .demo-nav button {
+    font-size: 0.74rem;
+  }
+
+  .demo-seats {
+    gap: 2px;
+  }
+
+  .demo-seats i {
+    font-size: 0.8rem;
+  }
+
+  .demo-seats .seat {
+    width: 28px;
+    height: 28px;
+  }
+
+  #rules .step-actions {
+    gap: 7px;
+  }
+
+  #rules .step-actions .plain {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .demo-say {
+    min-height: 6.2em;
+  }
+
+  .rule-kinds button {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+
+/* 矮螢幕：壓緊一點，一個畫面就放得下 */
+@media (max-height: 640px) {
+  #rules[open] {
+    max-height: 98vh;
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+
+  .rule-kinds {
+    margin-bottom: 5px;
+  }
+
+  #rules h2 {
+    margin-bottom: 6px;
+    padding-bottom: 3px;
+    font-size: 1.25rem;
+  }
+
+  .demo-seats {
+    height: 42px;
+    margin-bottom: 3px;
+  }
+
+  .demo-tile {
+    height: 34px;
+    font-size: 1.1rem;
+    line-height: 32px;
+  }
+
+  .demo-keys {
+    margin-top: 7px;
+  }
+
+  .demo-keys span {
+    padding: 0;
+  }
+
+  .demo-nav button {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .demo-eq {
+    margin-top: 3px;
+  }
+
+  .demo-say {
+    margin-top: 0;
+  }
+
+  #rules .step-actions {
+    margin-top: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-board .flip,
+  .demo-eq.pop {
+    animation: none;
   }
 }
 
@@ -3038,17 +3478,21 @@ html[lang^="zh"] .notice.over #notice-text {
   }
 }
 
-/* 很窄的手機：提示牌縮一點，橫幅的字才不會多折一行 */
-@media (max-width: 340px) {
-  .banner-hint,
-  html[lang^="zh"] .banner-hint {
-    padding: 5px 7px 3px;
-    font-size: 0.85rem;
-    letter-spacing: 0;
+/* 很窄的手機：戰況詞縮一點，三塊才排得進一列；橫幅的字和按鈕也縮一點，才不會壓到棋盤下方的按鈕 */
+@media (max-width: 380px) {
+  .banner.tune .banner-size,
+  .banner.tune .banner-text {
+    font-size: 0.875rem;
+    line-height: 1.35;
   }
 
-  html[lang="ja"] .banner-hint {
-    font-family: inherit;
+  .banner-btn {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+
+  .term {
+    padding: 0 8px;
     font-size: 0.8rem;
   }
 }

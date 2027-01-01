@@ -92,7 +92,8 @@
       lastCell: -1,                /* 上一手乘出來的格子，搶地時不能搶 */
       moves: 0,
       over: false,
-      winner: 0
+      winner: 0,
+      winners: []                  /* 通常一位；有人出局後好幾人同時剛好連線，就不只一位 */
     };
   }
 
@@ -107,7 +108,8 @@
       lastCell: s.lastCell,
       moves: s.moves,
       over: s.over,
-      winner: s.winner
+      winner: s.winner,
+      winners: s.winners.slice()
     };
   }
 
@@ -174,27 +176,34 @@
     s.queue = s.queue.filter(function (p) { return p !== player; });
   }
 
-  /* 有人出局後：剩一人就是贏家；否則人數變少、連子數加一，原本過度連線的人可能變成剛好連線，先輪到者勝出 */
+  /* 有人出局後：剩一人就是贏家；否則人數變少、連子數加一，原本多一子的連線可能變成剛好，
+     符合的人全部獲勝（可能不只一位），要不要再分高下由玩家自己決定 */
   function settle(s, ev) {
     if (s.queue.length === 1) {
       s.over = true;
       s.winner = s.queue[0];
+      s.winners = [s.winner];
       ev.winner = s.winner;
       return;
     }
     var need = needFor(s.queue.length);
+    var winners = [];
+    var lines = [];
     for (var i = 0; i < s.queue.length; i++) {
       var line = findExactLine(s.owner, s.queue[i], need);
-      if (line) {
-        s.over = true;
-        s.winner = s.queue[i];
-        ev.winner = s.winner;
-        ev.latent = true;
-        ev.line = line;
-        ev.lineLen = need;
-        return;
-      }
+      if (!line) continue;
+      winners.push(s.queue[i]);
+      lines.push(line);
     }
+    if (!winners.length) return;
+    s.over = true;
+    s.winner = winners[0];
+    s.winners = winners;
+    ev.winner = s.winner;
+    ev.latent = true;
+    ev.lines = lines;
+    ev.line = [].concat.apply([], lines);
+    ev.lineLen = need;
   }
 
   /* 出手：直接改動 s，回傳這一手發生的事；不合法回傳 null */
@@ -214,7 +223,8 @@
       from: EMPTY,    /* 搶地時，原本的地主 */
       out: 0,         /* 這一手出局的人 */
       outReason: '',  /* mine 踩地雷、bridge 過河拆橋 */
-      line: null,
+      line: null,     /* 連線的格子；好幾人同時獲勝時全部接在一起 */
+      lines: null,    /* 好幾人同時獲勝時，一人一條 */
       lineLen: 0,
       latent: false,
       winner: 0
