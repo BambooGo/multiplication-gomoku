@@ -109,7 +109,8 @@ button {
   user-select: none;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -246,7 +247,8 @@ main {
   box-shadow: 0 1px 0 var(--ebony-3), 0 2px 4px var(--shadow), inset 0 1px 0 rgba(255, 230, 180, 0.18);
 }
 
-.plain:disabled {
+.plain:disabled,
+.plain[aria-disabled="true"] {
   opacity: 0.4;
 }
 
@@ -694,16 +696,19 @@ main {
   transition: opacity 0.3s;
 }
 
-.digit:disabled {
+.digit:disabled,
+.digit[aria-disabled="true"] {
   opacity: 0.4;
 }
 
 /* 上家的數字不能選時，數字一樣變暗，框和圖示保持清楚 */
-.digit.pressed:disabled {
+.digit.pressed:disabled,
+.digit.pressed[aria-disabled="true"] {
   opacity: 1;
 }
 
-.digit.pressed:disabled .tilt {
+.digit.pressed:disabled .tilt,
+.digit.pressed[aria-disabled="true"] .tilt {
   opacity: 0.4;
 }
 
@@ -1900,7 +1905,8 @@ html[lang="en"] .intro-name {
   white-space: nowrap;
 }
 
-.digits.asleep .digit:disabled {
+.digits.asleep .digit:disabled,
+.digits.asleep .digit[aria-disabled="true"] {
   opacity: 0.3;
   filter: saturate(0.6) brightness(0.75);
 }
@@ -2160,9 +2166,20 @@ html.phrases[lang^="zh"] .banner-text {
   }
 }
 
+/* 手機對弈中，右上角只放設定和規則，隱私聲明改放在「設定」視窗的底部 */
+#btn-privacy-2 {
+  display: none;
+}
+
 @media (max-width: 980px) {
   body.playing #btn-privacy {
     display: none;
+  }
+
+  body.playing #btn-privacy-2 {
+    display: block;
+    margin-right: 0;
+    white-space: nowrap;
   }
 }
 

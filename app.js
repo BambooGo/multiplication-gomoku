@@ -29,6 +29,7 @@
   var colors = cbOn ? cbColors() : loadColors();
   var voice = loadVoice();    /* off 關、reader 配合手機的螢幕朗讀、speak 由遊戲自己唸 */
   var sayFlip = false;
+  var sayTimer = 0;
   var readId = 0;             /* 規則朗讀的編號，換號就表示前一段作廢 */
   var readKeep = [];          /* 留著正在唸的那幾段，瀏覽器才不會提早丟掉、忘了通知唸完 */
   var spoke = false;          /* 這次開啟後遊戲有沒有唸過話；沒唸過就不去動裝置的語音 */
@@ -57,6 +58,8 @@
   var demoAt = { rule: 0, scene: 0 };
   var showDemo = null;
   var pickTarget = 0;
+  /* iPad 的 Safari 會自稱是 Mac，用觸控來分 */
+  var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var SWAP_MAX = 3;     /* 開局微調最多換幾次 */
   var replayTurn = 0;   /* 第幾次播放跳出的動畫，太快連按時只播最後一次 */
 
@@ -358,6 +361,8 @@
     $('confirm-body').hidden = !words[1];
     setNote('ok', words[4]);
     setNote('cancel', words[5]);
+    /* 焦點一進視窗就停在【否】，把說明掛在上面，螢幕朗讀會接著唸 */
+    if (words[1] && !words[5]) $('btn-confirm-cancel').setAttribute('aria-describedby', 'confirm-body');
     setText($('btn-confirm-ok'), words[2]);
     setText($('btn-confirm-cancel'), words[3]);
     if (typeof elConfirm.showModal === 'function') elConfirm.showModal();
@@ -455,7 +460,7 @@
       } catch (e) { /* 做不出檔案就只能存圖 */ }
       var ok = canShareFile(mine.file);
       $('btn-cert-share').hidden = !ok;
-      if (!ok) certHint(T.certHint);
+      certHint(!ok ? T.certHint : IS_IOS ? T.certHintIos : '');
     };
     if (canvas.toBlob) canvas.toBlob(ready, 'image/png');
     else ready(null);
@@ -474,13 +479,31 @@
       window.MGShell.saveImage(cert.url.split(',')[1], 'jiuwu-longqi-victory.png');
       return;
     }
+    /* iPhone、iPad 下載的圖會進「檔案」，很難找；改開系統選單，按［儲存影像］就進「照片」 */
+    if (IS_IOS && canShareFile(cert.file)) {
+      if (certBusy) return;
+      certBusy = true;
+      /* 只交圖片、不附文字，選單裡才一定有［儲存影像］ */
+      navigator.share({ files: [cert.file] }).then(function () {
+        certBusy = false;
+      }, function (err) {
+        certBusy = false;
+        if (!err || err.name !== 'AbortError') downloadCert();
+      });
+      return;
+    }
+    downloadCert();
+  }
+
+  function downloadCert() {
+    if (!cert) return;
     var a = document.createElement('a');
     a.href = cert.url;
     a.download = 'jiuwu-longqi-victory.png';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    certHint(T.certSaved);
+    certHint(IS_IOS ? T.certSavedIos : T.certSaved);
   }
 
   function shareCert() {
@@ -492,7 +515,7 @@
       certBusy = false;
       /* 自己按取消不算失敗；真的分享不了就改成存圖 */
       if (err && err.name === 'AbortError') return;
-      saveCert();
+      downloadCert();
     });
   }
 
@@ -772,6 +795,7 @@
     };
     prevOwner = null;
     preview = 0;
+    setText(elSayLive, '');
     elMenu.hidden = true;
     elTable.hidden = false;
     document.body.classList.add('playing');
@@ -782,6 +806,7 @@
     /* 和電腦玩：出第一手之前可以按【微調】換棋；重玩此局沿用同一個棋盤，也可以再微調 */
     if (game.pc) game.swap = { left: SWAP_MAX, pick: -1, on: false };
     render();
+    tellNow();
     maybePc();
   }
 
@@ -829,6 +854,7 @@
     Sound.play('page');
     render();
     elTuneDone.focus({ preventScroll: true });
+    tellNow();
   }
 
   /* 微調結束（或電腦先下的局按了開始）：清掉選取和提示，輪到電腦就讓電腦下 */
@@ -836,6 +862,11 @@
     if (!game || !game.swap) return;
     game.swap = null;
     render();
+    /* 剛按的按鈕收起來了，把焦點接到數字格，螢幕朗讀才不會跳回頁首 */
+    if (voice !== 'off') digitCubes[1].btn.focus({ preventScroll: true });
+    /* 電腦先下時，這一按就是開始，只要說電腦在想 */
+    if (!isPcTurn()) tellNow();
+    else if (voice === 'speak') tell(T.pcThinking, true);
     maybePc();
   }
 
@@ -846,11 +877,13 @@
       sw.pick = at;
       Sound.play('page');
       render();
+      if (voice === 'speak') tell(cellCubes[at].btn.getAttribute('aria-label'), true);
       return;
     }
     if (sw.pick === at) {
       sw.pick = -1;
       render();
+      if (voice === 'speak') tell(cellCubes[at].btn.getAttribute('aria-label'), true);
       return;
     }
     var from = sw.pick;
@@ -869,6 +902,7 @@
     Sound.play('place');
     render();
     replay([[cellCubes[from].btn, 'land'], [cellCubes[at].btn, 'land']]);
+    tellNow(T.vSwapped(game.board[at], game.board[from]));
     if (!game.swap) maybePc();
   }
 
@@ -982,13 +1016,26 @@
     return b.disabled || b.getAttribute('aria-disabled') === 'true';
   }
 
+  /* 語音輔助開著時只標示成不能按、不真的停用：停用的話，螢幕朗讀停在上面的位置會掉回頁首，
+     每出一手都得從頭找起 */
+  function setOff(b, off) {
+    if (voice === 'off') {
+      if (b.disabled !== off) b.disabled = off;
+      if (b.hasAttribute('aria-disabled')) b.removeAttribute('aria-disabled');
+      return;
+    }
+    if (b.disabled) b.disabled = false;
+    setAttr(b, 'aria-disabled', off ? 'true' : 'false');
+  }
+
   function posOf(i) {
     return T.pos(Math.floor(i / 6) + 1, i % 6 + 1);
   }
 
   function plain(text) {
     /* 看不見的換行點拿掉；電腦的圖示唸不出來，換成字 */
-    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '')).replace(/\uD83D\uDCBB/g, T.pcSay || '').replace(/\uD83D\uDCA5/g, T.boomSay || 'explosion'));
+    /* 算式的 × 和 = 各家語音唸法不一，有的整個跳過，一律換成字 */
+    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '').replace(/\s*×\s*/g, T.vTimes).replace(/\s*=\s*/g, T.vEquals)).replace(/\uD83D\uDCBB/g, T.pcSay || '').replace(/\uD83D\uDCA5/g, T.boomSay || 'explosion'));
   }
 
   /* 中文語音常唸錯的字，只在唸出來的內容換成同音字，畫面上的字不變：重玩的「重」唸蟲，「乘」唸成 */
@@ -1151,15 +1198,24 @@
     text = plain(text);
     if (voice === 'off' || !text) return;
     if (voice === 'speak' && speakOut(text, interrupt)) return;
+    /* 視窗開著時，外面的朗讀區唸不到，會拖到視窗關掉才唸；視窗的內容螢幕朗讀自己會唸 */
+    if (document.querySelector('dialog[open]')) return;
     sayFlip = !sayFlip;
     setText(elSayLive, text + (sayFlip ? '\u00a0' : ''));
+    /* 唸過就清掉，不然關掉視窗時螢幕朗讀會把上一手又唸一次 */
+    window.clearTimeout(sayTimer);
+    sayTimer = window.setTimeout(function () { setText(elSayLive, ''); }, 2500);
   }
 
   /* 每下一手：誰出了什麼、落在哪裡、發生什麼事 */
   function announceMove(ev) {
     if (voice === 'off') return;
     var opt = E.options(game.s);
-    var parts = [T.vMove(tag(ev.player), ev.digit, ev.cell >= 0 ? posOf(ev.cell) : ''), ev.product ? equationText() : ''].concat(statusTerms(opt));
+    /* 局面和目標跟上一手一樣就不再唸一次，輪到自己時才不用等那麼久；想再聽可以按【戰況】 */
+    var terms = statusTerms(opt);
+    var same = terms.join() === game.saidTerms;
+    game.saidTerms = terms.join();
+    var parts = [T.vMove(tag(ev.player), ev.digit, ev.cell >= 0 ? posOf(ev.cell) : ''), ev.product ? equationText() : ''].concat(same ? [] : terms);
     /* 手機朗讀時，出局通知和橫幅本身就會被唸到，這裡不重複 */
     if (voice === 'speak') {
       var note = noticeText();
@@ -1168,6 +1224,20 @@
       if (!game.s.over) parts.push(bannerText(opt));
     }
     tell(sentences(parts), false);
+  }
+
+  /* 遊戲朗讀：剛開局、悔棋、微調之後，說明現在輪到誰、要做什麼 */
+  function tellNow(lead) {
+    if (!game || voice !== 'speak') return;
+    var opening = !game.ev && !game.s.over && !(game.swap && game.swap.on);
+    tell(sentences([lead || '', opening ? statusSummary() : game.s.over ? noticeText() : bannerText(E.options(game.s)), opening ? T.vAgain : '']), true);
+  }
+
+  /* 這個數字會落在哪裡：已經有主人或有地雷的，要先講清楚 */
+  function landOn(cell) {
+    if (cell < 0) return '';
+    var o = game.s.owner[cell];
+    return posOf(cell) + (o === E.MINE ? T.vOnMine : o === game.s.queue[0] ? T.vOnOwn : o > 0 ? T.vOnOther(tag(o)) : '');
   }
 
   function boardSummary() {
@@ -1199,7 +1269,7 @@
     var opt = E.options(s);
     var list = [];
     for (var d = 1; d <= 9; d++) {
-      if (opt.legal[d]) list.push(T.vDigitOpt(d, s.lastDigit ? s.lastDigit * d : 0, opt.cells[d] >= 0 ? posOf(opt.cells[d]) : ''));
+      if (opt.legal[d]) list.push(T.vDigitOpt(d, s.lastDigit ? s.lastDigit * d : 0, landOn(opt.cells[d])));
     }
     return T.vDigitsHead + T.vDigits(s.lastDigit || 0) + T.vDigitList(list.join(T.vSep2)) + ' ' + T.vAgain;
   }
@@ -1227,7 +1297,7 @@
     var list = [];
     /* 棋盤下方那一排，加上右上角的設定、規則、隱私聲明；畫面上沒有的不唸 */
     var all = document.querySelectorAll('.top-actions button, #blocks button:not([data-block="actions"]), .banner-btn, #btn-order, #btn-start, #btn-cert, .actions .plain');
-    for (var i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) list.push(all[i].textContent.replace(/\n/g, T.htmlLang === 'en' ? ' ' : ''));
+    for (var i = 0; i < all.length; i++) if (!isOff(all[i]) && all[i].getClientRects().length) list.push(all[i].textContent.replace(/\n/g, T.htmlLang === 'en' ? ' ' : ''));
     return T.vActions(list.join(T.vSep));
   }
 
@@ -1364,8 +1434,7 @@
       Sound.play('page');
       render();
       if (voice === 'speak') {
-        var at = E.options(game.s).cells[digit];
-        tell(T.vPreview(digit, game.s.lastDigit ? game.s.lastDigit * digit : 0, at >= 0 ? posOf(at) : ''), true);
+        tell(T.vPreview(digit, game.s.lastDigit ? game.s.lastDigit * digit : 0, landOn(E.options(game.s).cells[digit])), true);
       }
       return;
     }
@@ -1414,7 +1483,9 @@
     preview = 0;
     hideRelay();
     Sound.play('undo');
+    game.saidTerms = '';
     render();
+    tellNow(T.vUndone);
   }
 
   /* ---------- 立體方塊 ---------- */
@@ -1685,10 +1756,13 @@
     for (i = 1; i <= 9; i++) {
       var dc = digitCubes[i];
       var pressed = !!ev && ev.digit === i;
-      dc.btn.disabled = locked || !opt.legal[i] || (!!sw && isPcTurn());
+      var digitOff = locked || !opt.legal[i] || (!!sw && isPcTurn());
+      setOff(dc.btn, digitOff);
       dc.btn.classList.toggle('pressed', pressed);
       dc.btn.classList.toggle('armed', preview === i);
-      setAttr(dc.btn, 'aria-label', pressed ? T.digitLast(i, spokenName(ev.player)) : String(i));
+      /* 語音輔助：摸到數字就說會得多少、下在哪裡、是不是地雷，不必先按下去 */
+      var digitSay = voice === 'off' || digitOff || !s.lastDigit ? '' : plain(T.vDigitOpt(i, s.lastDigit * i, landOn(opt.cells[i])));
+      setAttr(dc.btn, 'aria-label', digitSay || (pressed ? T.digitLast(i, spokenName(ev.player)) : String(i)));
       showCube(dc, 'n', String(i), 0, '');
     }
     renderLastMark(ev);
@@ -1771,7 +1845,7 @@
 
     renderTune(sw);
     var canUndo = !game.busy && !swapping && undoTarget() >= 0;
-    elUndo.disabled = !canUndo;
+    setOff(elUndo, !canUndo);
     /* 小螢幕的按鈕列要排在同一列，悔棋只寫兩個字，完整的說明留給朗讀 */
     var undoLong = canUndo && s.over ? T.undoBack : canUndo && ev && ev.product ? T.undoWith(tag(ev.player), ev.product) : T.undo;
     setText(elUndo, mqCompact.matches ? T.undo : undoLong);
@@ -1895,6 +1969,8 @@
     document.documentElement.classList.toggle('voice', voice !== 'off');
     elBlocks.hidden = voice === 'off';
     $('btn-privacy').addEventListener('click', openPrivacy);
+    /* 手機對弈中，右上角排不下隱私聲明，改從「設定」裡打開 */
+    $('btn-privacy-2').addEventListener('click', openPrivacy);
     $('btn-privacy-close').addEventListener('click', closePrivacy);
     elPrivacy.addEventListener('close', function () { if (voice === 'speak') stopReading(); });
     elPrivacy.addEventListener('click', function (e) { if (e.target === elPrivacy) closePrivacy(); });
@@ -2363,7 +2439,10 @@
 
   /* 關掉視窗就停止朗讀；從邊玩邊學接著開完整規則時，規則已經開始唸，不能停 */
   function onRulesClosed() {
-    if (!elRules.open && !elTour.open && (voice !== 'off')) stopReading();
+    if (!elRules.open && !elTour.open && (voice !== 'off')) {
+      stopReading();
+      if (game && !game.ev) tellNow();
+    }
   }
 
   function buildTour() {
