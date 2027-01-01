@@ -1169,7 +1169,7 @@
   function sentences(parts) {
     var stop = T.htmlLang === 'en' ? '.' : '。';
     return parts.map(function (p) {
-      var s = String(p || '').replace(/[\u200b\u2060]/g, '').trim();
+      var s = String(p || '').replace(/[\u200b\u2060]/g, '').replace(/ ?→ ?/g, T.htmlLang === 'en' ? ': ' : '：').trim();
       return !s || /[。！？.!?][」』”"）)\]】］]*$/.test(s) ? s : s + stop;
     }).filter(Boolean).join(' ');
   }
@@ -1188,7 +1188,7 @@
     var list = [];
     /* 棋盤下方那一排，加上右上角的設定、規則、隱私聲明；畫面上沒有的不唸 */
     var all = document.querySelectorAll('.top-actions button, #blocks button:not([data-block="actions"]), .banner-btn, #btn-order, #btn-start, #btn-cert, .actions .plain');
-    for (var i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) list.push(all[i].textContent);
+    for (var i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) list.push(all[i].textContent.replace(/\n/g, T.htmlLang === 'en' ? ' ' : ''));
     return T.vActions(list.join(T.vSep));
   }
 
@@ -1265,7 +1265,6 @@
     });
   }
 
-  /* 畫面左上角跳出大大的數字或算式，幫忙把乘法記起來 */
   /* 換人出手時，在棋盤下面跳出上家出的數字，不蓋住棋盤；下一位是電腦就不用跳 */
   function showRelay(ev) {
     hideRelay();
@@ -1285,10 +1284,32 @@
     elRelay.classList.remove('show');
   }
 
+  /* 遊戲名稱下方跳出大大的數字或算式，幫忙把乘法記起來。蓋在提示框上，不蓋住遊戲名稱和棋盤 */
   function flash(ev) {
     setText(elFlashText, ev.type === 'first' ? String(ev.digit) : ev.prevDigit + ' × ' + ev.digit + ' = ' + ev.product);
     elFlashText.style.borderColor = colors[ev.player];
+    placeFlash();
     return [elFlash, 'show'];
+  }
+
+  /* 左右對齊提示框的中間；上下放在遊戲名稱和棋盤之間。跳出來那一下會放大一成，位置不夠就把字縮小 */
+  function placeFlash() {
+    var ban = (elBanner.hidden ? elNotice : elBanner).getBoundingClientRect();
+    var board = elBoard.getBoundingClientRect();
+    var top = Math.max(0, document.querySelector('.top').getBoundingClientRect().bottom) + 2;
+    /* 電腦版提示框在棋盤左邊，往下可以用到提示框的下緣；手機版棋盤在提示框下面 */
+    var beside = ban.right <= board.left;
+    var bottom = beside ? ban.bottom + 8 : board.top - 2;
+    var wide = beside ? board.left - 8 : window.innerWidth - 8;
+    elFlashText.style.fontSize = '';
+    var k = Math.min(1, (bottom - top) / (elFlash.offsetHeight * 1.12), (wide - 8) / (elFlash.offsetWidth * 1.12));
+    if (k < 1) elFlashText.style.fontSize = Math.max(20, Math.floor(parseFloat(window.getComputedStyle(elFlashText).fontSize) * k) - 1) + 'px';
+    var w = elFlash.offsetWidth;
+    var h = elFlash.offsetHeight;
+    var half = h * 0.56;
+    var mid = Math.min(Math.max(ban.top + ban.height / 2, top + half), bottom - half);
+    elFlash.style.left = Math.round(Math.max(4 + w * 0.06, ban.left + ban.width / 2 - w / 2)) + 'px';
+    elFlash.style.top = Math.round(mid - h / 2) + 'px';
   }
 
   /* 兩段式落子：第一下是預覽，同一個數字再按一次才下子 */
@@ -1545,12 +1566,13 @@
     var s = game.s;
     var w = T.terms;
     if (s.over) return [];
-    var now = s.minesLeft > 0 ? w.mines(s.minesLeft)
+    var now = s.minesLeft > 0 ? w.mines(s.minesLeft, s.minesLeft === s.queue.length - 1)
       : opt.mode === 'bomb' ? w.bomb
       : opt.mode === 'steal' ? w.steal
       : game.ev && game.ev.outReason === 'bridge' ? w.bridge
       : w.claim;
-    return [now, w.need(E.needFor(s.queue.length))];
+    var n = E.needFor(s.queue.length);
+    return [now, s.minesLeft > 0 ? w.win(n) : w.need(n)];
   }
 
   /* 上家剛出的數字：棋子維持原木色，格子裡面下緣一條上家顏色的橫槓，上家的圖示站到數字上 */

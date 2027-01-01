@@ -60,7 +60,7 @@
       'palette-cb': '色盲色彩輔助開啟時，使用固定的高辨識配色，每位玩家另有記號和底紋。要自己選顏色，請先到「設定」關閉。',
       'intro-skip': '略過',
       'btn-same': '重玩此局',
-      'btn-tune': '微調',
+      'btn-tune': '微調\n棋子佈局',
       'btn-tune-done': '完成微調',
       'btn-start': '開始對局',
       'btn-close': '關閉',
@@ -111,12 +111,13 @@
 
     /* 提示框下緣的戰況詞：只放當下判斷用得到的，名稱和「規則」的標題一致 */
     terms: {
-      mines: function (left) { return '設地雷，還要 ' + left + ' 枚'; },
-      claim: '接龍佔地',
+      mines: function (left, first) { return (first ? '要設' : '還要設') + ['', '一', '兩', '三'][left] + '處地雷'; },
+      claim: '佔地接龍',
       bomb: '抱黑蛋',
       steal: '搶地',
       bridge: '過河拆橋',
-      need: function (n) { return '剛好連 ' + n + ' 子'; }
+      win: function (n) { return '剛好連' + ['', '', '二', '三', '四', '五'][n] + '子者勝'; },
+      need: function (n) { return '目標→剛好' + ['', '', '二', '三', '四', '五'][n] + '子連線'; }
     },
 
     /* 語音輔助：座標、各區塊的摘要和每一手的播報 */
@@ -216,7 +217,7 @@
       count: function (i, n) { return '邊玩邊學　' + i + ' / ' + n; },
       steps: [
         { title: '看棋盤', ask: '棋盤上的數字，都是九九乘法的答案。3 × 7 在哪裡？點一下那顆棋子。', done: '找到了，就是 21。下棋就是用乘法把棋子變成你的地。' },
-        { title: '微調位置', ask: '想讓好用的棋子靠近一點？先點 21，再點 18，讓它們互換。', mid: '選好 21 了，再點 18。', done: '換好了。對局開始前按【微調】就能這樣換，最多三次。' },
+        { title: '微調位置', ask: '想讓好用的棋子靠近一點？先點 21，再點 18，讓它們互換。', mid: '選好 21 了，再點 18。', done: '換好了。對局開始前按【微調棋子佈局】就能這樣換，最多三次。' },
         { title: '下一手', ask: '電腦剛出了 3，你要接著乘。想佔 24，該按幾？', done: '3 × 8 = 24，這顆是你的了。換電腦接著你的 8 來乘。' },
         { title: '連成五子', ask: '再佔到 42 就剛好五子連線。電腦剛出了 6，該按幾？', done: '五子連線，你贏了。黑色的是地雷，踩到就出局。準備好就開始玩吧。' }
       ],
@@ -243,7 +244,7 @@
           '甲按 9 起頭，棋盤還不會變。',
           '下家乙按 5，45 變成黑色地雷。設完就開始佔地。'
         ] },
-        { nav: ['接龍', '佔地'], title: '接龍佔地', say: [
+        { nav: ['接龍', '佔地'], title: '佔地接龍', say: [
           '乙剛按了 5，換甲接著乘。金框是甲能選的格子。',
           '甲想佔 15，先按一下 3 預覽。藍色虛線是下家能選的格子。',
           '同一個數字再按一次，15 就是甲的地。',
@@ -304,13 +305,13 @@
         example: '例：甲按 9，乙按 5，9 × 5 = 45，45 變成地雷。'
       },
       {
-        title: '第二步：接龍佔地',
+        title: '第二步：佔地接龍',
         lines: [
           '地雷設完後，每一手都接上家剛按的數字來乘。上家的圖示會站在那個數字上。',
           '乘積那個方塊翻成你的顏色，就是你的地。',
           '金框的方塊是這一手可以選的，其他方塊會先變淡。算出乘積後，在數字格按數字。',
           '按第一下只是預覽：藍色虛線標出你這樣下之後，下一位可以選哪些方塊。同一個數字再按一次才會下子。點空白處可以取消。',
-          '每按一次，畫面左上角會跳出大大的算式，例如 3 × 7 = 21，跟著唸一遍更好記。'
+          '每按一次，遊戲名稱下方會跳出大大的算式，例如 3 × 7 = 21，跟著唸一遍更好記。'
         ],
         example: '例：乙剛按 5，甲按 8，5 × 8 = 40，40 是甲的地。換乙按 3，8 × 3 = 24，24 是乙的地。'
       },
@@ -347,7 +348,7 @@
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
           '重玩此局：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。\u200b和電腦玩時，第一手之前可以按「對調先後順序」換另一方先下，棋盤不變。',
-          '和電腦玩時，第一手之前可以按上方的「微調」，點兩顆棋子就會互換位置，最多三次。同一顆點兩次是取消，隨時可以按「完成微調」。',
+          '和電腦玩時，第一手之前可以按上方的「微調棋子佈局」，點兩顆棋子就會互換位置，最多三次。同一顆點兩次是取消，隨時可以按「完成微調」。',
           '自己先下，直接按數字格 1~9 就開局；電腦先下，按「開始對局」它才會出手。',
           '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦對手、深色與亮色、音效、背景音樂和語言，「規則」可以再看一次說明。',
           '棋盤預設無法直接點擊棋子，以方便進行乘法計算；如需直接點擊棋盤棋子，可至「設定」中開啟。'
@@ -421,7 +422,7 @@
       'palette-cb': 'While color-blind friendly colors are on, the game uses a fixed high-contrast set, and each player also gets a symbol and a pattern. To pick your own colors, turn it off in Settings first.',
       'intro-skip': 'Skip',
       'btn-same': 'Replay board',
-      'btn-tune': 'Adjust',
+      'btn-tune': 'Adjust\nlayout',
       'btn-tune-done': 'Done',
       'btn-start': 'Start',
       'btn-close': 'Close',
@@ -464,12 +465,13 @@
 
 
     terms: {
-      mines: function (left) { return 'Mines to place: ' + left; },
+      mines: function (left, first) { return 'Place ' + left + (first ? left > 1 ? ' mines' : ' mine' : ' more'); },
       claim: 'Claim a tile',
       bomb: 'Black egg',
       steal: 'Steal',
       bridge: 'Knocked out',
-      need: function (n) { return 'Exactly ' + n + ' in a row'; }
+      win: function (n) { return 'Exactly ' + n + ' wins'; },
+      need: function (n) { return 'Goal → exactly ' + n; }
     },
 
     blocksLabel: 'Choose an area to hear',
@@ -567,7 +569,7 @@
       count: function (i, n) { return 'Learn by playing　' + i + ' / ' + n; },
       steps: [
         { title: 'Read the board', ask: 'Every number here is a times-table answer. Where is 3 × 7? Tap that tile.', done: 'That is it, 21. You claim tiles by multiplying your way to them.' },
-        { title: 'Adjust the board', ask: 'Want useful tiles closer together? Tap 21, then 18, to swap them.', mid: '21 is selected. Now tap 18.', done: 'Swapped. Tap Adjust before a game starts to do this, up to three times.' },
+        { title: 'Adjust the board', ask: 'Want useful tiles closer together? Tap 21, then 18, to swap them.', mid: '21 is selected. Now tap 18.', done: 'Swapped. Tap Adjust layout before a game starts to do this, up to three times.' },
         { title: 'Make a move', ask: 'The computer just played 3, and you multiply from there. Which number gets you 24?', done: '3 × 8 = 24, so this tile is yours. Now the computer has to multiply your 8.' },
         { title: 'Get five in a row', ask: 'Claim 42 and you have exactly five in a row. The computer just played 6. Which number do you need?', done: 'Five in a row. You win! The black tile is a mine: hit it and you are out. Ready to play?' }
       ],
@@ -697,7 +699,7 @@
         lines: [
           'Undo takes back one move. Against the computer, it goes back to your own last move.',
           '"Replay board" starts over on the same board. "New game" gives you a new board and mode. Against the computer, "Swap turn order" changes who goes first before the first move; the board stays the same.',
-          'Against the computer, you can tap Adjust at the top before the first move, then tap two tiles to swap them, up to three times. Tap the same tile twice to cancel, or Done to finish.',
+          'Against the computer, you can tap Adjust layout at the top before the first move, then tap two tiles to swap them, up to three times. Tap the same tile twice to cancel, or Done to finish.',
           'If you go first, just tap a number to begin. If the computer goes first, tap Start.',
           'Tap a player to change their color. Mines, computer player, theme, sound, music and language are all in Settings. Rules opens this guide again.',
           'You can\'t tap tiles on the board by default, so you get to practice the multiplication. To allow it, turn on "Tap tiles on the board" in Settings.'
@@ -766,7 +768,7 @@
       'palette-cb': '色覚サポート配色がオンのあいだは、見分けやすい決まった配色を使い、プレイヤーごとに記号と模様も付きます。自分で色を選ぶには、先に「設定」でオフにしてください。',
       'intro-skip': 'スキップ',
       'btn-same': 'もう一度',
-      'btn-tune': '入れ替え',
+      'btn-tune': '配置を\n入れ替え',
       'btn-tune-done': '完了',
       'btn-start': '対局開始',
       'btn-close': '閉じる',
@@ -814,12 +816,13 @@
 
 
     terms: {
-      mines: function (left) { return '地雷はあと ' + left + ' 個'; },
+      mines: function (left, first) { return (first ? '地雷を' : '地雷をあと') + left + '個置く'; },
       claim: 'マスを取る',
       bomb: '黒たまご',
       steal: 'マスを奪う',
       bridge: '前の人が脱落',
-      need: function (n) { return 'ちょうど ' + n + ' 目'; }
+      win: function (n) { return 'ちょうど' + n + '目で勝ち'; },
+      need: function (n) { return '目標→ちょうど' + n + '目'; }
     },
 
     blocksLabel: '読み上げるエリアを選ぶ',
@@ -1010,7 +1013,7 @@
           '答えのマスがあなたの色に変わり、あなたのマスになります。',
           '金色の枠のマスが、この手で選べる場所です。それ以外のマスは薄く表示されます。答えを考えて、数字キーで選びましょう。',
           '1回目のタップは下見です。その手を打ったあと次の人が選べるマスを、青い点線で示します。同じ数字をもう一度押すと確定です。何もないところをタップすると取り消せます。',
-          '数字を押すたびに、画面の左上に 3 × 7 = 21 のような大きな式が出ます。声に出して読むと覚えやすくなります。'
+          '数字を押すたびに、ゲーム名の下に 3 × 7 = 21 のような大きな式が出ます。声に出して読むと覚えやすくなります。'
         ],
         example: '例：Bさんが 5 を押したあと、Aさんが 8 を押すと 5 × 8 = 40。40 はAさんのマスです。続いてBさんが 3 を押すと 8 × 3 = 24。24 はBさんのマスです。'
       },
@@ -1047,7 +1050,7 @@
         lines: [
           '待った：1手戻します。コンピュータと対戦しているときは、自分の前の手まで戻ります。',
           'もう一度：同じ盤面でやり直します。新しい対局：盤面と遊び方を変えます。コンピュータ対戦では、最初の一手の前に「先後を入れ替える」を押すと先手が交代します。盤面はそのままです。',
-          'コンピュータ対戦では、最初の一手の前に上の「入れ替え」を押すと、2つのマスを3回まで入れ替えられます。同じマスを2回タップすると取り消し、「完了」でいつでも終えられます。',
+          'コンピュータ対戦では、最初の一手の前に上の「配置を入れ替え」を押すと、2つのマスを3回まで入れ替えられます。同じマスを2回タップすると取り消し、「完了」でいつでも終えられます。',
           '自分が先手なら数字キーを押すとすぐに始まります。コンピュータが先手なら「対局開始」を押してください。',
           '丸いプレイヤーの駒をタップするとパレットが開き、色を変えられます。右上の「設定」では、地雷、コンピュータの強さ、ダークとライト、効果音、BGM、言語を変えられます。「ルール」でこの説明をもう一度見られます。',
           '盤面のマスは、かけ算の練習になるように、最初は直接タップできません。タップで選びたいときは「設定」でオンにできます。'
