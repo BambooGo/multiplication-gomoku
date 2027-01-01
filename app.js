@@ -988,7 +988,7 @@
 
   function plain(text) {
     /* 看不見的換行點拿掉；電腦的圖示唸不出來，換成字 */
-    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '')).replace(/\uD83D\uDCBB/g, T.pcSay || ''));
+    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '')).replace(/\uD83D\uDCBB/g, T.pcSay || '').replace(/\uD83D\uDCA5/g, T.boomSay || 'explosion'));
   }
 
   /* 中文語音常唸錯的字，只在唸出來的內容換成同音字，畫面上的字不變：重玩的「重」唸蟲，「乘」唸成 */
@@ -2010,11 +2010,18 @@
       if (midGame()) ask(T.confirmSame, again);
       else again();
     });
-    /* 手機 App 的返回鍵自己問過了，帶 data-sure 來就不再問第二次 */
+    /* 再來一局：玩法、先後手和地雷設定照目前的，換一個新棋盤 */
     $('btn-new').addEventListener('click', function () {
+      if (!game) return;
+      var fresh = function () { if (game) start(game.pc ? pcMode() : game.mode, null, minesOn); };
+      if (midGame()) ask(T.confirmNew, fresh);
+      else fresh();
+    });
+    /* 手機 App 的返回鍵自己問過了，帶 data-sure 來就不再問第二次 */
+    $('btn-menu').addEventListener('click', function () {
       var sure = this.getAttribute('data-sure');
       this.removeAttribute('data-sure');
-      if (!sure && midGame()) ask(T.confirmNew, toMenu);
+      if (!sure && midGame()) ask(T.confirmMenu, toMenu);
       else toMenu();
     });
     $('btn-stats-reset').addEventListener('click', function () {

@@ -65,6 +65,7 @@
       'btn-start': '開始對局',
       'btn-close': '關閉',
       'btn-new': '開創新局',
+      'btn-menu': '回選單',
       'btn-cert': '戰勝證明',
       'btn-stats-reset': '重新設定',
       'cert-save': '儲存圖片',
@@ -82,6 +83,7 @@
     you: '我',
     pc: '💻',
     pcSay: '電腦',
+    boomSay: '爆炸',
     tag: function (kind, label) { return '【' + label + '】'; },
     /* 朗讀時，名字前面都加上「玩家」 */
     sayPlayer: '玩家',
@@ -94,7 +96,7 @@
     pcThinking: '【💻】想一下',
     bannerFirst: function (who, mines) { return who + (mines ? '請按數字格 1~9 開始設地雷' : '請按數字格 1~9 開始接龍'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? '再按一次 ' + d + ' 就下在 ' + prod : '再按一次 ' + d + ' 確定起頭') + '。藍色虛線是下一位可以選的位置'; },
-    bannerBomb: function (who) { return who + '要抱黑蛋出局'; },
+    bannerBomb: function (who) { return who + '要抱黑蛋出局，接著請接受💥'; },
     bannerSteal: function (who) { return who + '可搶地或回自己的地（剛佔的地除外）'; },
     bannerPlay: function (who, d, mines) { return who + '請選一個數字與上家選的 ' + d + ' 相乘' + (mines ? '設地雷' : '佔土地'); },
 
@@ -152,8 +154,12 @@
       ['自己製作的部分', [
         '標誌、黑檀木紋、棋子、動畫、音效，以及音樂「村」「竹」「禾」和「山」的曲子，都是為這個遊戲製作的，沒有使用其他外部套件。'
       ]],
+      ['版本資訊', [
+        '版本：1.21',
+        '作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
+      ]],
       ['更新日期', [
-        '2027 年 1 月 1 日'
+        '2027 年 1 月 2 日'
       ]]
     ],
 
@@ -191,7 +197,8 @@
     openBanner: function (you) { return you ? '【我】先下，\u200b請按數字格\u00a01~9 開局' : '【💻】先下，\u200b請按\u2060【開始對局】'; },
     tuneBanner: function (left) { return left >= 3 ? '任意點選兩子互換，有三次機會。隨時可按［完成微調］' : '互換機會剩 ' + left + ' 次'; },
     stats: function (s) { return !s.total ? '還沒有對局記錄' : '對局 ' + s.total + ' 局' + (s.win + s.lose ? '，與電腦 ' + s.win + ' 勝 ' + s.lose + ' 敗' : ''); },
-    confirmNew: ['要開創新局嗎？', '這一局還沒下完，回到選單後不會保留。', '開創新局', '繼續這一局'],
+    confirmNew: ['要中止進行中的棋局嗎？', '按「是」會換一個新棋盤，用同樣的玩法再來一局，這一局不會保留。', '是', '否'],
+    confirmMenu: ['要中止進行中的棋局嗎？', '按「是」會回到選單，這一局不會保留。', '是', '否'],
     confirmSame: ['確定要放棄未完成的棋局嗎？', '', '確定', '取消', ['同一個棋盤，', '直接從頭開始'], ['回到棋局，可按', '【悔棋】一步步退回']],
     confirmReset: ['要把對局記錄歸零嗎？', '對局次數、勝敗和連勝都會清掉，清掉之後無法復原。', '歸零', '取消'],
     certTitle: '戰勝證明',
@@ -233,7 +240,7 @@
       navLabel: '規則目錄',
       nextRule: '下一條規則',
       names: ['甲', '乙', '丙', '丁'],
-      words: { part: '先看其中十五格', win: '甲獲勝', over: '多一子不算', outD: '丁出局', both: '乙、丙都獲勝', outA: '甲出局', steal: '可以搶地' },
+      words: { part: '截取棋盤以片面代全作說明', win: '甲獲勝', over: '多一子不算', outD: '丁出局', both: '乙、丙都獲勝', outA: '甲出局', steal: '可以搶地' },
       rules: [
         { nav: ['認識', '棋盤'], title: '認識棋盤', say: [
           '棋盤又叫三十六天罡（罡讀作剛），三十六格都是九九乘法的答案。',
@@ -290,6 +297,7 @@
           '用九九乘法接龍來佔地的連線棋。',
           '棋盤又叫「三十六天罡」（罡讀作剛），三十六格都是九九乘法的乘積，每一局隨機排列。',
           '數字格 1~9 又叫「地久」，每一手都從這裡按。',
+          '「地久」又稱「龍之九子」。每次按完「龍之九子」接龍（這叫「乘龍快續」），就會得到「乘積」，出現在三十六天罡棋盤上，這稱「飛龍在天」。',
           '先完成「剛好」的連線，或是留到最後一位的人獲勝。'
         ],
         example: '二人玩要剛好 5 子，三人玩 4 子，四人玩 3 子。橫、縱、斜都算，多一子不算。'
@@ -347,7 +355,7 @@
         title: '按鈕怎麼用',
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
-          '重玩此局：同一個棋盤再玩一次。開創新局：換棋盤、換玩法。\u200b和電腦玩時，第一手之前可以按「對調先後順序」換另一方先下，棋盤不變。',
+          '重玩此局：同一個棋盤再玩一次。開創新局：同樣的玩法，換一個新棋盤再來一局。回選單：回去換玩法。\u200b和電腦玩時，第一手之前可以按「對調先後順序」換另一方先下，棋盤不變。',
           '和電腦玩時，第一手之前可以按上方的「微調棋子佈局」，點兩顆棋子就會互換位置，最多三次。同一顆點兩次是取消，隨時可以按「完成微調」。',
           '自己先下，直接按數字格 1~9 就開局；電腦先下，按「開始對局」它才會出手。',
           '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦對手、深色與亮色、音效、背景音樂和語言，「規則」可以再看一次說明。',
@@ -427,6 +435,7 @@
       'btn-start': 'Start',
       'btn-close': 'Close',
       'btn-new': 'New game',
+      'btn-menu': 'Menu',
       'btn-cert': 'Victory card',
       'btn-stats-reset': 'Reset',
       'cert-save': 'Save image',
@@ -449,7 +458,7 @@
     pcThinking: 'The computer is thinking',
     bannerFirst: function (who, mines) { return who + (mines ? ': pick a number to set up the first mine' : ': pick any number to start the chain'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? ': tap ' + d + ' again to play ' + prod : ': tap ' + d + ' again to start with it') + '. Dashed blue tiles are the next player\'s options'; },
-    bannerBomb: function (who) { return who + ': every move hits a mine. Tap one, and you\'re out'; },
+    bannerBomb: function (who) { return who + ': every move hits a mine. Tap one, and you\'re out. Brace for the 💥'; },
     bannerSteal: function (who) { return who + ': no open tiles. Steal one or go back to your own, but not the tile just taken'; },
     bannerPlay: function (who, d, mines) { return who + ': pick a number to multiply by ' + d + (mines ? ' and place a mine' : ' and claim a tile'); },
 
@@ -505,8 +514,12 @@
       ['Made for this game', [
         'The logo, ebony texture, tiles, animations, sound effects and all four songs were made for this game. No other outside libraries are used.'
       ]],
+      ['Version information', [
+        'Version 1.21',
+        'Authors: 阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
+      ]],
       ['Last updated', [
-        'January 1, 2027'
+        'January 2, 2027'
       ]]
     ],
 
@@ -543,7 +556,8 @@
     openBanner: function (you) { return you ? 'You go first. Tap any number from 1 to 9 to begin' : 'The computer goes first. Tap Start when you are ready'; },
     tuneBanner: function (left) { return left >= 3 ? 'Tap any two tiles to swap them. You get three swaps. Tap Done at any time' : left === 1 ? '1 swap left' : left + ' swaps left'; },
     stats: function (s) { return !s.total ? 'No games played yet' : 'Games played: ' + s.total + (s.win + s.lose ? ' · vs computer: ' + s.win + ' won, ' + s.lose + ' lost' : ''); },
-    confirmNew: ['Start a new game?', 'This game is not finished. It will not be kept once you go back to the menu.', 'New game', 'Keep playing'],
+    confirmNew: ['Stop the game in progress?', 'Yes starts a new game on a new board in the same mode. This game will not be kept.', 'Yes', 'No'],
+    confirmMenu: ['Stop the game in progress?', 'Yes takes you back to the menu. This game will not be kept.', 'Yes', 'No'],
     confirmSame: ['Give up this unfinished game?', '', 'Yes', 'Cancel', ['Same board, start over right away'], ['Back to the game; Undo steps back move by move']],
     confirmReset: ['Reset your game record?', 'Games played, wins, losses and your winning streak will all be cleared. This cannot be undone.', 'Reset', 'Cancel'],
     certTitle: 'Victory Card',
@@ -585,7 +599,7 @@
       navLabel: 'Rules menu',
       nextRule: 'Next rule',
       names: ['A', 'B', 'C', 'D'],
-      words: { part: '15 of the 36 tiles', win: 'A wins', over: 'One too many', outD: 'D is out', both: 'B and C win', outA: 'A is out', steal: 'Time to steal' },
+      words: { part: 'Part of the full board', win: 'A wins', over: 'One too many', outD: 'D is out', both: 'B and C win', outA: 'A is out', steal: 'Time to steal' },
       rules: [
         { nav: ['Board'], title: 'The board', say: [
           'Every tile on the board is a times-table answer.',
@@ -641,6 +655,7 @@
         lines: [
           'Claim tiles by chaining multiplication facts, then line them up.',
           'The board has 36 tiles, one for every answer in the times tables.',
+          'The number keys 1 to 9 are also called the Nine Sons of the Dragon. Press one to carry the chain on ("riding the dragon") and the answer appears on the board: "the dragon takes flight".',
           'Be the first to make an exact line, or the last player standing, and you win.'
         ],
         example: 'An exact line is 5 in a row for 2 players, 4 for 3 players and 3 for 4 players. Any direction counts. One tile too many does not.'
@@ -698,7 +713,7 @@
         title: 'Handy controls',
         lines: [
           'Undo takes back one move. Against the computer, it goes back to your own last move.',
-          '"Replay board" starts over on the same board. "New game" gives you a new board and mode. Against the computer, "Swap turn order" changes who goes first before the first move; the board stays the same.',
+          '"Replay board" starts over on the same board. "New game" deals a new board in the same mode. "Menu" takes you back to pick another mode. Against the computer, "Swap turn order" changes who goes first before the first move; the board stays the same.',
           'Against the computer, you can tap Adjust layout at the top before the first move, then tap two tiles to swap them, up to three times. Tap the same tile twice to cancel, or Done to finish.',
           'If you go first, just tap a number to begin. If the computer goes first, tap Start.',
           'Tap a player to change their color. Mines, computer player, theme, sound, music and language are all in Settings. Rules opens this guide again.',
@@ -773,6 +788,7 @@
       'btn-start': '対局開始',
       'btn-close': '閉じる',
       'btn-new': '新しい対局',
+      'btn-menu': 'メニュー',
       'btn-cert': '勝利の証',
       'btn-stats-reset': 'リセット',
       'cert-save': '画像を保存',
@@ -790,6 +806,7 @@
     you: '私',
     pc: '💻',
     pcSay: 'コンピュータ',
+    boomSay: '爆発',
     tag: function (kind, label) { return kind === 'you' ? 'あなた' : kind === 'pc' ? 'コンピュータ' : '【' + label + '】'; },
 
     paletteTitle: function (who) { return who + 'の色を選ぶ'; },
@@ -800,7 +817,7 @@
     pcThinking: 'コンピュータが考えています',
     bannerFirst: function (who, mines) { return who + 'の番です。数字キーを押して' + (mines ? '地雷を置きましょう' : 'しりとりを始めましょう'); },
     bannerPreview: function (who, d, prod) { return who + '：もう一度 ' + d + ' を押すと' + (prod ? ' ' + prod + ' に置きます' : '、この数字で始めます') + '。青い点線は次の人が選べるマスです'; },
-    bannerBomb: function (who) { return who + 'は「黒たまご」。地雷を踏んで脱落です'; },
+    bannerBomb: function (who) { return who + 'は「黒たまご」。地雷を踏んで脱落です。💥を受けてください'; },
     bannerSteal: function (who) { return who + 'はマスを奪うか、自分のマスに戻れます（取られたばかりのマスは除く）'; },
     bannerPlay: function (who, d, mines) { return who + 'の番です。前の人の ' + d + ' に掛ける数字を選んで' + (mines ? '地雷を置きましょう' : 'マスを取りましょう'); },
 
@@ -856,8 +873,12 @@
       ['このゲームのために作ったもの', [
         'ロゴ、黒檀の木目、マス、アニメーション、効果音、4曲の BGM は、このゲームのために作りました。ほかの外部ライブラリは使っていません。'
       ]],
+      ['バージョン情報', [
+        'バージョン：1.21',
+        '作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
+      ]],
       ['更新日', [
-        '2027年1月1日'
+        '2027年1月2日'
       ]]
     ],
 
@@ -894,7 +915,8 @@
     openBanner: function (you) { return you ? 'あなたが先手です。数字キー 1〜9 を押して始めましょう' : 'コンピュータが先手です。【対局開始】を押してください'; },
     tuneBanner: function (left) { return left >= 3 ? '好きな2マスをタップして入れ替えます。3回までできます。［完了］でいつでも終了' : '入れ替えはあと ' + left + ' 回'; },
     stats: function (s) { return !s.total ? 'まだ対局の記録はありません' : '対局 ' + s.total + ' 回' + (s.win + s.lose ? '、コンピュータ戦 ' + s.win + ' 勝 ' + s.lose + ' 敗' : ''); },
-    confirmNew: ['新しい対局を始めますか？', 'この対局はまだ終わっていません。メニューに戻ると残りません。', '新しい対局', '続ける'],
+    confirmNew: ['途中の対局をやめますか？', '「はい」を押すと、同じ遊び方のまま新しい盤面で始めます。この対局は残りません。', 'はい', 'いいえ'],
+    confirmMenu: ['途中の対局をやめますか？', '「はい」を押すとメニューに戻ります。この対局は残りません。', 'はい', 'いいえ'],
     confirmSame: ['途中の対局をやめますか？', '', '確定', 'キャンセル', ['同じ盤面で最初からやり直す'], ['対局に戻る。【待った】で一手ずつ戻せます']],
     confirmReset: ['対局の記録をリセットしますか？', '対局数、勝敗、連勝がすべて消えます。元には戻せません。', 'リセット', 'キャンセル'],
     certTitle: '勝利の証',
@@ -936,7 +958,7 @@
       navLabel: 'ルールの目次',
       nextRule: '次のルール',
       names: ['A', 'B', 'C', 'D'],
-      words: { part: '36 マスのうち 15 マス', win: 'Aさんの勝ち', over: '1 目多い', outD: 'Dさん脱落', both: 'BさんとCさんの勝ち', outA: 'Aさん脱落', steal: '奪えます' },
+      words: { part: '盤面の一部で説明します', win: 'Aさんの勝ち', over: '1 目多い', outD: 'Dさん脱落', both: 'BさんとCさんの勝ち', outA: 'Aさん脱落', steal: '奪えます' },
       rules: [
         { nav: ['盤'], title: '盤を見る', say: [
           '盤のマスは、どれも九九の答えです。',
@@ -992,6 +1014,7 @@
         lines: [
           '九九のかけ算をしりとりのようにつないでマスを取り、一列に並べるゲームです。',
           '盤面には 36 個の数字のマスがあり、どれも九九の答えです。並びは毎回変わります。',
+          '数字キー 1～9 は「竜の九つの子」とも呼びます。押してしりとりをつなぐと（「乗竜快続」）、掛け算の答えが盤面に現れます。これを「飛竜天に在り」といいます。',
           '最初に「ちょうど」の数で並べた人、または最後まで残った人の勝ちです。'
         ],
         example: '2人なら 5 目、3人なら 4 目、4人なら 3 目をちょうど並べます。縦・横・斜めのどれでもかまいませんが、1 目でも多いと数えません。'
@@ -1049,7 +1072,7 @@
         title: 'ボタンの使い方',
         lines: [
           '待った：1手戻します。コンピュータと対戦しているときは、自分の前の手まで戻ります。',
-          'もう一度：同じ盤面でやり直します。新しい対局：盤面と遊び方を変えます。コンピュータ対戦では、最初の一手の前に「先後を入れ替える」を押すと先手が交代します。盤面はそのままです。',
+          'もう一度：同じ盤面でやり直します。新しい対局：同じ遊び方のまま、新しい盤面で始めます。メニュー：戻って遊び方を変えます。コンピュータ対戦では、最初の一手の前に「先後を入れ替える」を押すと先手が交代します。盤面はそのままです。',
           'コンピュータ対戦では、最初の一手の前に上の「配置を入れ替え」を押すと、2つのマスを3回まで入れ替えられます。同じマスを2回タップすると取り消し、「完了」でいつでも終えられます。',
           '自分が先手なら数字キーを押すとすぐに始まります。コンピュータが先手なら「対局開始」を押してください。',
           '丸いプレイヤーの駒をタップするとパレットが開き、色を変えられます。右上の「設定」では、地雷、コンピュータの強さ、ダークとライト、効果音、BGM、言語を変えられます。「ルール」でこの説明をもう一度見られます。',

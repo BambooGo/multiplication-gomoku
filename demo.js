@@ -192,6 +192,8 @@
       var eq = s.word ? text.words[s.word] : s.eq || '';
       if (ui.eq.textContent !== eq) {
         ui.eq.textContent = eq;
+        /* 這一句比較長，字小一點才放得下 */
+        ui.eq.classList.toggle('note', s.word === 'part');
         restart(ui.eq, 'pop');
       }
       ui.dots.textContent = '';

@@ -6,7 +6,7 @@
 
 直接玩：https://bamboogo.github.io/multiplication-gomoku/
 
-作者：bamboo
+作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)\*
 
 <img src="images/computer-dark.jpg" alt="電腦上的深色畫面" height="400"> <img src="images/phone-light.jpg" alt="手機上的亮色畫面" height="400">
 

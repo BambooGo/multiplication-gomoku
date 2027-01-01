@@ -812,6 +812,18 @@ main {
   justify-content: center;
 }
 
+/* 電腦版的四顆按鈕排成兩列兩欄，悔棋的字變長時其他按鈕才不會跳來跳去 */
+@media (min-width: 981px) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(104px, auto));
+  }
+
+  .actions .plain {
+    white-space: nowrap;
+  }
+}
+
 /* ---------- 棋盤 ---------- */
 
 .board {
@@ -2036,7 +2048,10 @@ html[lang^="zh"] .banner.tune.opening .banner-text {
   }
 
   .actions {
-    gap: 10px clamp(14px, 7vw, 32px);
+    /* 四顆排成一列，剩下的空間平均分在中間，間隔盡量拉開 */
+    flex-wrap: nowrap;
+    justify-content: space-evenly;
+    gap: 8px;
   }
 
   .actions .plain {
@@ -3128,6 +3143,22 @@ html[lang^="zh"] .blocks .plain {
 
 .demo-eq.pop {
   animation: demo-pop .45s ease both;
+}
+
+.demo-eq.note {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 480px) {
+  .demo-eq.note {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .demo-eq.note {
+    font-size: 0.9rem;
+  }
 }
 
 @keyframes demo-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: none; opacity: 1; } }
