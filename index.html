@@ -210,15 +210,15 @@
         <label><input type="radio" name="sound" value="off"><span data-i18n="off">關</span></label>
       </fieldset>
       <div class="opt opt-menu">
-        <label class="menu-name" for="music-pick" data-i18n="music-title">背景音樂</label>
+        <label id="music-name" class="menu-name" for="music-pick" data-i18n="music-title">背景音樂</label>
         <select id="music-pick">
-          <option value="random" data-i18n="music-random">隨機播放</option>
+          <option value="random" id="music-random">隨機播放</option>
           <option value="mountain" data-i18n="music-mountain">山</option>
           <option value="village" data-i18n="music-village">村</option>
           <option value="bamboo" data-i18n="music-bamboo">竹</option>
           <option value="rice" data-i18n="music-rice">禾</option>
-          <option value="off" data-i18n="off">關</option>
         </select>
+        <button type="button" id="btn-music-off" class="music-off" aria-labelledby="music-name btn-music-off" data-i18n="off" aria-pressed="false">關</button>
       </div>
       <fieldset class="opt opt-lang">
         <legend class="lang-title"><span data-i18n="lang-title">語言</span>&nbsp;<span aria-hidden="true">🌐</span></legend>

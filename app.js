@@ -38,7 +38,8 @@
   var lang = loadLang();
   var soundOn = loadFlag('mg.sound');
   var SONG_LIST = ['mountain', 'village', 'bamboo', 'rice'];
-  var music = loadMusic();     /* random 隨機、SONG_LIST 裡的一首、off 關 */
+  var music = loadMusic();     /* 選單裡選的：random 隨機，或 SONG_LIST 裡的一首 */
+  var musicOff = loadMusicOff();
   var musicStarted = false;
   var minesOn = loadFlag('mg.mines');
   var stats = loadStats();
@@ -214,16 +215,27 @@
     var v = null;
     try {
       v = window.localStorage.getItem('mg.music');
+      /* 關著的時候，原本選的那一首另外記在 mg.song，再打開才接得回來 */
+      if (v === 'off') v = window.localStorage.getItem('mg.song');
     } catch (err) {
       v = null;
     }
-    return v === 'off' || SONG_LIST.indexOf(v) >= 0 ? v : 'random';
+    return SONG_LIST.indexOf(v) >= 0 ? v : 'random';
+  }
+
+  function loadMusicOff() {
+    try {
+      return window.localStorage.getItem('mg.music') === 'off';
+    } catch (err) {
+      return false;
+    }
   }
 
   /* 隨機時從另外三首挑一首，每次都聽得出換了；指定了某一首就固定那一首 */
   function applySong() {
     var others = SONG_LIST.filter(function (name) { return name !== Sound.songName(); });
     Sound.setSong(music === 'random' ? others[Math.floor(Math.random() * others.length)] : music);
+    showMusic();
   }
 
   /* 新的一局、對調先後順序時叫一次 */
@@ -232,11 +244,36 @@
   }
 
   function pickMusic(e) {
+    /* 挑了曲子就是要聽，原本關著也會打開 */
     music = e.target.value;
-    save('mg.music', music);
+    musicOff = false;
+    applySong();
+    applyMusic();
+  }
+
+  /* 選單右邊的【關】：按一下關掉，再按一下接著放原本選的 */
+  function toggleMusic() {
+    musicOff = !musicOff;
+    applyMusic();
+  }
+
+  function applyMusic() {
+    save('mg.music', musicOff ? 'off' : music);
+    save('mg.song', music);
     musicStarted = true;
-    if (music !== 'off') applySong();
-    Sound.setMusic(music !== 'off');
+    Sound.setMusic(!musicOff);
+    showMusic();
+  }
+
+  function showMusic() {
+    /* 隨機播放後面用括號寫出現在這一首；關掉音樂時沒有在播，就不寫 */
+    var now = T.statics['music-' + Sound.songName()];
+    var random = T.statics['music-random'];
+    if (music === 'random' && !musicOff) random += T.htmlLang === 'en' ? ' (' + now + ')' : '（' + now + '）';
+    setText($('music-random'), random);
+    $('music-pick').value = music;
+    $('music-pick').classList.toggle('silent', musicOff);
+    $('btn-music-off').setAttribute('aria-pressed', musicOff ? 'true' : 'false');
   }
 
   function applySound() {
@@ -506,6 +543,7 @@
 
   function openSettings() {
     if (elSettings.open) return;
+    showMusic();
     if (typeof elSettings.showModal === 'function') elSettings.showModal();
     else elSettings.setAttribute('open', '');
   }
@@ -520,7 +558,7 @@
     if (musicStarted) return;
     musicStarted = true;
     document.removeEventListener('click', startMusicOnce, true);
-    if (music !== 'off') Sound.setMusic(true);
+    if (!musicOff) Sound.setMusic(true);
   }
 
   function loadTheme() {
@@ -558,6 +596,7 @@
       var text = T.statics[nodes[i].getAttribute('data-i18n')];
       if (typeof text === 'string') setText(nodes[i], /^(P|LEGEND)$/.test(nodes[i].tagName) ? flow(text) : text);
     }
+    showMusic();
     updateVoiceHint();
     /* 手機的螢幕朗讀讀按鈕時，也照同音字唸 */
     var same = sayAs(T.statics['btn-same'] || '');
@@ -1839,9 +1878,9 @@
     bindChoice('theme', theme, function (v) { theme = v === 'light' ? 'light' : 'dark'; applyTheme(); });
     bindChoice('lang', lang, function (v) { lang = v === 'en' || v === 'ja' ? v : 'zh'; applyLang(); });
     bindChoice('sound', soundOn ? 'on' : 'off', function (v) { soundOn = v !== 'off'; applySound(); Sound.play('tap'); });
-    $('music-pick').value = music;
     $('music-pick').addEventListener('change', pickMusic);
-    if (music !== 'off') applySong();
+    $('btn-music-off').addEventListener('click', toggleMusic);
+    applySong();
     bindChoice('cb', cbOn ? 'on' : 'off', function (v) { cbOn = v === 'on'; applyCb(); });
     bindChoice('voice', voice, function (v) { voice = v === 'reader' || (v === 'speak' && canSpeak()) ? v : 'off'; applyVoice(); });
     if (!canSpeak()) $('voice-speak-opt').hidden = true;

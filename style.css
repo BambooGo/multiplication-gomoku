@@ -2595,11 +2595,51 @@ html[lang^="zh"] .blocks .plain {
   background: #2a1c14;
 }
 
+/* 關掉音樂時，選單變淡，右邊的【關】亮起來 */
+.settings .opt-menu select.silent {
+  opacity: 0.55;
+}
+
+.music-off {
+  flex: none;
+  min-width: 64px;
+  padding: 7px 6px;
+  color: rgba(243, 232, 210, 0.72);
+  background: transparent;
+  border: 1px solid rgba(243, 232, 210, 0.28);
+  border-radius: 9px;
+  font: inherit;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.music-off[aria-pressed="true"] {
+  color: #17100c;
+  background: linear-gradient(180deg, #f0cd80, var(--ebony-gold) 60%, #b98a3c);
+  border-color: #f4dba0;
+  font-weight: 700;
+}
+
+.music-off:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
 /* 名稱欄的寬度跟其他列的 legend 一樣，選單才對得齊 */
 @media (max-width: 480px) {
   .settings .opt.opt-menu .menu-name,
-  .settings .opt-menu select {
+  .settings .opt-menu select,
+  .settings .music-off {
     font-size: 0.92rem;
+  }
+
+  .settings .opt-menu select {
+    padding-left: 7px;
+    padding-right: 2px;
+  }
+
+  .settings .music-off {
+    min-width: 46px;
   }
 }
 
@@ -2612,6 +2652,21 @@ html[lang^="zh"] .blocks .plain {
 @media (max-width: 340px), (max-height: 520px) and (min-width: 560px) {
   .settings .opt.opt-menu .menu-name {
     width: 5em;
+  }
+}
+
+/* 「隨機播放（山）」要完整看得到：很窄的手機和英文的手機畫面，背景音樂的名稱自己一列 */
+@media (max-width: 380px) {
+  .settings .opt.opt-menu .menu-name {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  html[lang="en"] .settings .opt.opt-menu .menu-name {
+    flex: 1 1 100%;
+    width: 100%;
   }
 }
 
