@@ -5,6 +5,21 @@
   var ctx = null;
   var enabled = true;
 
+  /*
+   * 聲音被系統停住就叫醒。iPhone 被來電或 Siri 打斷時，狀態是 interrupted 而不是 suspended，
+   * 所以只要不是 running 都算停住；分頁在背景時不叫醒
+   */
+  function wake() {
+    if (!ctx || document.hidden || ctx.state === 'running' || ctx.state === 'closed') return;
+    if (typeof ctx.resume !== 'function') return;
+    try {
+      var waking = ctx.resume();
+      if (waking && waking.catch) waking.catch(function () { /* 這次叫不醒，下次點畫面再試 */ });
+    } catch (err) {
+      /* 聲音出不來不影響遊戲 */
+    }
+  }
+
   /* 音效和背景音樂共用同一個聲音出口 */
   function context() {
     if (!ctx) {
@@ -16,7 +31,7 @@
         return null;
       }
     }
-    if (ctx.state === 'suspended' && typeof ctx.resume === 'function') ctx.resume();
+    wake();
     return ctx;
   }
 
@@ -589,6 +604,9 @@
     }
   }
 
+  /* 先排好幾秒後的音，手機忙不過來時音樂才不會斷 */
+  var AHEAD = 5;
+
   function pump() {
     var c = ctx;
     if (!c || !musicOn || !voice) return;
@@ -596,7 +614,7 @@
     var v = voice;
     var beat = 60 / v.song.bpm;
     var at = v.start + v.bar * 4 * beat;
-    while (at < c.currentTime + 1.6) {
+    while (at < c.currentTime + AHEAD) {
       /* 來不及排的小節就跳過，拍子的位置不變 */
       if (at >= c.currentTime) {
         v.song.play(c, v, at, v.bar % v.song.melody.length, beat);
@@ -705,7 +723,14 @@
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     if (document.hidden && typeof ctx.suspend === 'function') ctx.suspend();
-    else if (!document.hidden && typeof ctx.resume === 'function') ctx.resume();
+    else wake();
+  });
+
+  /* 每次點畫面或按鍵都看一下聲音是不是停住了；音效關著、只開音樂時也要叫得醒 */
+  ['touchend', 'click', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function () {
+      if (enabled || musicOn) wake();
+    }, true);
   });
 
   window.MG = window.MG || {};
