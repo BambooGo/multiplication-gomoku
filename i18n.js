@@ -8,7 +8,7 @@
     statics: {
       'btn-settings': '設定',
       'btn-settings-close': '完成',
-      'settings-note': '地雷從下一局開始生效，其他馬上生效。',
+      'settings-note': '地雷等重玩或下一局才生效。',
       'theme-title': '畫面',
       'theme-dark': '深色',
       'theme-light': '亮色',
@@ -154,7 +154,7 @@
         '標誌、黑檀木紋、棋子、動畫、音效，以及音樂「村」「竹」「禾」和「山」的曲子，都是為這個遊戲製作的，沒有使用其他外部套件。'
       ]],
       ['版本資訊', [
-        '版本：1.22',
+        '版本：1.23',
         '作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
       ]],
       ['更新日期', [
@@ -204,6 +204,8 @@
     confirmNew: ['要中止進行中的棋局嗎？', '按「是」會換一個新棋盤，用同樣的玩法再來一局，這一局不會保留。', '是', '否'],
     confirmMenu: ['要中止進行中的棋局嗎？', '按「是」會回到選單，這一局不會保留。', '是', '否'],
     confirmSame: ['確定要放棄未完成的棋局嗎？', '', '確定', '取消', ['同一個棋盤，', '直接從頭開始'], ['回到棋局，可按', '【悔棋】一步步退回']],
+    minesNow: function (on) { return on ? '這一局改為設地雷' : '這一局改為不設地雷'; },
+    confirmMines: function (on, mid) { return ['地雷改為「' + (on ? '設地雷' : '不設地雷') + '」', '要用同一個棋盤重玩嗎？' + (mid ? '按「是」，這一局不會保留。' : '') + '按「否」，等重玩或開創新局才生效。', '是', '否']; },
     confirmReset: ['要把對局記錄歸零嗎？', '對局次數、勝敗和連勝都會清掉，清掉之後無法復原。', '歸零', '取消'],
     certTitle: '戰勝證明',
     certVsPc: function (level) { return '戰勝電腦對手「' + level + '」'; },
@@ -361,7 +363,7 @@
         title: '按鈕怎麼用',
         lines: [
           '悔棋：退回上一手。跟電腦玩時，退回到自己的上一手。',
-          '重玩此局：同一個棋盤再玩一次。開創新局：同樣的玩法，換一個新棋盤再來一局。回選單：回去換玩法。\u200b和電腦玩時，第一手之前可以按「對調先後順序」換另一方先下，棋盤不變。',
+          '重玩此局：同一個棋盤再玩一次，可以先到「設定」改成設地雷或不設地雷。開創新局：同樣的玩法，換一個新棋盤再來一局。回選單：回去換玩法。\u200b和電腦玩時，第一手之前可以按「對調先後順序」換另一方先下，棋盤不變。',
           '和電腦玩時，第一手之前可以按上方的「微調棋子佈局」，點兩顆棋子就會互換位置，最多三次。同一顆點兩次是取消，隨時可以按「完成微調」。',
           '自己先下，直接按數字格 1~9 就開局；電腦先下，按「開始對局」它才會出手。',
           '點圓形的玩家方塊會打開色盤，可以換顏色。右上角的「設定」可以改地雷、電腦對手、深色與亮色、音效、背景音樂和語言，「規則」可以再看一次說明。',
@@ -384,7 +386,7 @@
     statics: {
       'btn-settings': 'Settings',
       'btn-settings-close': 'Done',
-      'settings-note': 'Mine changes start with the next game. Everything else takes effect right away.',
+      'settings-note': 'Mine changes apply on replay or in a new game.',
       'theme-title': 'Theme',
       'theme-dark': 'Dark',
       'theme-light': 'Light',
@@ -521,7 +523,7 @@
         'The logo, ebony texture, tiles, animations, sound effects and all four songs were made for this game. No other outside libraries are used.'
       ]],
       ['Version information', [
-        'Version 1.22',
+        'Version 1.23',
         'Authors: 阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
       ]],
       ['Last updated', [
@@ -570,6 +572,8 @@
     confirmNew: ['Stop the game in progress?', 'Yes starts a new game on a new board in the same mode. This game will not be kept.', 'Yes', 'No'],
     confirmMenu: ['Stop the game in progress?', 'Yes takes you back to the menu. This game will not be kept.', 'Yes', 'No'],
     confirmSame: ['Give up this unfinished game?', '', 'Yes', 'Cancel', ['Same board, start over right away'], ['Back to the game; Undo steps back move by move']],
+    minesNow: function (on) { return on ? 'Mines are on for this game' : 'No mines in this game'; },
+    confirmMines: function (on, mid) { return [on ? 'Mines are now on' : 'Mines are now off', 'Replay the same board this way? ' + (mid ? 'Yes ends the current game. ' : '') + 'No saves the change for your next replay or new game.', 'Yes', 'No']; },
     confirmReset: ['Reset your game record?', 'Games played, wins, losses and your winning streak will all be cleared. This cannot be undone.', 'Reset', 'Cancel'],
     certTitle: 'Victory Card',
     certVsPc: function (level) { return 'Beat the computer on ' + level; },
@@ -744,7 +748,7 @@
     statics: {
       'btn-settings': '設定',
       'btn-settings-close': '完了',
-      'settings-note': '地雷の設定は次の対局から、それ以外はすぐに反映されます。',
+      'settings-note': '地雷の設定は「もう一度」か次の対局から。',
       'theme-title': '画面',
       'theme-dark': 'ダーク',
       'theme-light': 'ライト',
@@ -886,7 +890,7 @@
         'ロゴ、黒檀の木目、マス、アニメーション、効果音、4曲の BGM は、このゲームのために作りました。ほかの外部ライブラリは使っていません。'
       ]],
       ['バージョン情報', [
-        'バージョン：1.22',
+        'バージョン：1.23',
         '作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
       ]],
       ['更新日', [
@@ -935,6 +939,8 @@
     confirmNew: ['途中の対局をやめますか？', '「はい」を押すと、同じ遊び方のまま新しい盤面で始めます。この対局は残りません。', 'はい', 'いいえ'],
     confirmMenu: ['途中の対局をやめますか？', '「はい」を押すとメニューに戻ります。この対局は残りません。', 'はい', 'いいえ'],
     confirmSame: ['途中の対局をやめますか？', '', '確定', 'キャンセル', ['同じ盤面で最初からやり直す'], ['対局に戻る。【待った】で一手ずつ戻せます']],
+    minesNow: function (on) { return on ? 'この対局は地雷あり' : 'この対局は地雷なし'; },
+    confirmMines: function (on, mid) { return [on ? '「地雷あり」に変更しました' : '「地雷なし」に変更しました', '同じ盤面でもう一度始めますか？' + (mid ? '「はい」を押すと、この対局は残りません。' : '') + '「いいえ」なら、「もう一度」か新しい対局から反映されます。', 'はい', 'いいえ']; },
     confirmReset: ['対局の記録をリセットしますか？', '対局数、勝敗、連勝がすべて消えます。元には戻せません。', 'リセット', 'キャンセル'],
     certTitle: '勝利の証',
     certVsPc: function (level) { return 'コンピュータ「' + level + '」に勝利'; },

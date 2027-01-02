@@ -43,6 +43,7 @@
   var musicOff = loadMusicOff();
   var musicStarted = false;
   var minesOn = loadFlag('mg.mines');
+  var minesAtOpen = minesOn;   /* 打開設定時的地雷設定 */
   var stats = loadStats();
   var confirmGo = null;
   var cert = null;
@@ -566,6 +567,7 @@
 
   function openSettings() {
     if (elSettings.open) return;
+    minesAtOpen = minesOn;
     showMusic();
     if (typeof elSettings.showModal === 'function') elSettings.showModal();
     else elSettings.setAttribute('open', '');
@@ -574,6 +576,14 @@
   function closeSettings() {
     if (typeof elSettings.close === 'function') elSettings.close();
     else elSettings.removeAttribute('open');
+  }
+
+  /* 對局中改了地雷：關掉設定時，問要不要馬上用同一個棋盤、新的地雷設定重玩 */
+  function askMines() {
+    if (!game || minesOn === minesAtOpen || minesOn === game.mines) return;
+    ask(T.confirmMines(minesOn, midGame()), function () {
+      if (game) start(game.mode, game.board, minesOn, game.nameSet);
+    });
   }
 
   /* 瀏覽器要等使用者點過畫面才准出聲，所以音樂在第一次點擊時才開始 */
@@ -776,6 +786,7 @@
     if (!order) return;
     var withMines = typeof mines === 'boolean' ? mines : minesOn;
     var useBoard = board || E.shuffledBoard();
+    var minesChanged = !!game && game.mines !== withMines;
     game = {
       mode: mode,
       pc: mode === 'pc-first' || mode === 'you-first' ? PC_ID : 0,
@@ -806,7 +817,10 @@
     /* 和電腦玩：出第一手之前可以按【微調】換棋；重玩此局沿用同一個棋盤，也可以再微調 */
     if (game.pc) game.swap = { left: SWAP_MAX, pick: -1, on: false };
     render();
-    tellNow();
+    /* 地雷的有無跟上一局不一樣，跳出來說一聲 */
+    if (minesChanged) showWords((withMines ? '💣 ' : '') + T.minesNow(withMines));
+    if (minesChanged && voice === 'reader') tell(T.minesNow(withMines));
+    tellNow(minesChanged ? T.minesNow(withMines) : '');
     maybePc();
   }
 
@@ -1397,8 +1411,18 @@
   function flash(ev) {
     setText(elFlashText, ev.type === 'first' ? String(ev.digit) : ev.prevDigit + ' × ' + ev.digit + ' = ' + ev.product);
     elFlashText.style.borderColor = colors[ev.player];
+    elFlash.classList.remove('words');
     placeFlash();
     return [elFlash, 'show'];
+  }
+
+  /* 同一個位置跳出一句話 */
+  function showWords(text) {
+    setText(elFlashText, text);
+    elFlashText.style.borderColor = '';
+    elFlash.classList.add('words');
+    placeFlash();
+    replay([[elFlash, 'show']]);
   }
 
   /* 左右對齊提示框的中間；上下放在遊戲名稱和棋盤之間。跳出來那一下會放大一成，位置不夠就把字縮小 */
@@ -1989,6 +2013,7 @@
     });
     /* 點視窗外面的暗處也能關 */
     elSettings.addEventListener('click', function (e) { if (e.target === elSettings) closeSettings(); });
+    elSettings.addEventListener('close', askMines);
 
     document.addEventListener('click', hearFirst, true);
     var modes = document.querySelectorAll('.mode');
@@ -2082,7 +2107,7 @@
     elStart.addEventListener('click', endSwap);
     $('btn-same').addEventListener('click', function () {
       if (!game) return;
-      var again = function () { if (game) start(game.mode, game.board, game.mines, game.nameSet); };
+      var again = function () { if (game) start(game.mode, game.board, minesOn, game.nameSet); };
       if (midGame()) ask(T.confirmSame, again);
       else again();
     });
