@@ -1035,7 +1035,7 @@
   function plain(text) {
     /* 看不見的換行點拿掉；電腦的圖示唸不出來，換成字 */
     /* 算式的 × 和 = 各家語音唸法不一，有的整個跳過，一律換成字 */
-    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '').replace(/\s*×\s*/g, T.vTimes).replace(/\s*=\s*/g, T.vEquals)).replace(/\uD83D\uDCBB/g, T.pcSay || '').replace(/\uD83D\uDCA5/g, T.boomSay || 'explosion'));
+    return sayAs(sayPlayers(String(text).replace(/[\u200b\u2060]/g, '').replace(/\s*×\s*/g, T.vTimes).replace(/\s*=\s*/g, T.vEquals)).replace(/\uD83D\uDCBB/g, T.pcSay || '').replace(/\s*\uD83E\uDD5A\s*/g, lang === 'en' ? '. ' : lang === 'ja' ? '。' : '，').replace(/\s*\uD83D\uDCA5\s*[。.]?/g, ''));
   }
 
   /* 中文語音常唸錯的字，只在唸出來的內容換成同音字，畫面上的字不變：重玩的「重」唸蟲，「乘」唸成 */
@@ -1589,7 +1589,7 @@
   } catch (err) {
     segmenter = null;
   }
-  var KEEP = /三十六天罡|藍色虛線|天罡|地久|數字格|點擊|三十六個|九九乘法|接龍|佔地|佔土地|搶地|空格|空白格|過河拆橋|抱黑蛋|黑蛋|地雷|連線|連子數|上家|下一位|第一位|下一手|這一手|每一手|出局|乘積|乘不出|乘得出|起頭|下子|棋盤|棋子|色盤|金框|虛線|參賽者|小圖示|圖示|不連網|深淺色|搭橋|多一子|少一位|再按一次|按一下|點一下|第一下|左上角|右上角|取消預覽|隨時可按|標出|剛按的|點選|兩子|設地雷/g;
+  var KEEP = /三十六天罡|藍色虛線|天罡|地久|數字格|點擊|三十六個|九九乘法|接龍|佔地|佔土地|搶地|空格|空白格|過河拆橋|抱蛋|爆彈|玩蛋|黑蛋|地雷|連線|連子數|上家|下一位|第一位|下一手|這一手|每一手|出局|乘積|乘不出|乘得出|起頭|下子|棋盤|棋子|色盤|金框|虛線|參賽者|小圖示|圖示|不連網|深淺色|搭橋|多一子|少一位|再按一次|按一下|點一下|第一下|左上角|右上角|取消預覽|隨時可按|標出|剛按的|點選|兩子|設地雷/g;
   var HAN = /[\u4e00-\u9fff]/;
 
   function flow(text) {

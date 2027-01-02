@@ -83,7 +83,6 @@
     you: '我',
     pc: '💻',
     pcSay: '電腦',
-    boomSay: '爆炸',
     tag: function (kind, label) { return '【' + label + '】'; },
     /* 朗讀時，名字前面都加上「玩家」 */
     sayPlayer: '玩家',
@@ -96,7 +95,7 @@
     pcThinking: '【💻】想一下',
     bannerFirst: function (who, mines) { return who + (mines ? '請按數字格 1~9 開始設地雷' : '請按數字格 1~9 開始接龍'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? '再按一次 ' + d + ' 就下在 ' + prod : '再按一次 ' + d + ' 確定起頭') + '。藍色虛線是下一位可以選的位置'; },
-    bannerBomb: function (who) { return who + '要抱黑蛋出局，接著請接受💥'; },
+    bannerBomb: function (who) { return who + '要抱蛋了🥚準備爆彈吧！💥'; },
     bannerSteal: function (who) { return who + '可搶地或回自己的地（剛佔的地除外）'; },
     bannerPlay: function (who, d, mines) { return who + '請選一個數字與上家選的 ' + d + ' 相乘' + (mines ? '設地雷' : '佔土地'); },
 
@@ -115,7 +114,7 @@
     terms: {
       mines: function (left, first) { return (first ? '要設' : '還要設') + ['', '一', '兩', '三'][left] + '處地雷'; },
       claim: '佔地接龍',
-      bomb: '抱黑蛋',
+      bomb: '抱蛋',
       steal: '搶地',
       bridge: '過河拆橋',
       win: function (n) { return '剛好連' + ['', '', '二', '三', '四', '五'][n] + '子者勝'; },
@@ -155,7 +154,7 @@
         '標誌、黑檀木紋、棋子、動畫、音效，以及音樂「村」「竹」「禾」和「山」的曲子，都是為這個遊戲製作的，沒有使用其他外部套件。'
       ]],
       ['版本資訊', [
-        '版本：1.21',
+        '版本：1.22',
         '作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
       ]],
       ['更新日期', [
@@ -283,9 +282,9 @@
           '剩三人，改成要連 4 子。乙的 4 子變成剛好，當場獲勝。',
           '如果丙也連了 4 子，就和乙一起獲勝。要不要再分高下，由玩家自己決定。'
         ] },
-        { nav: ['抱黑蛋'], title: '抱黑蛋', say: [
+        { nav: ['抱蛋'], title: '抱蛋(爆彈)、玩蛋了', say: [
           '丙剛按了 1，換甲接著乘。1 到 8 都有人佔了。',
-          '只剩 9 可以按，而 9 是地雷，這就是抱黑蛋。不能跳過，也不能搶地。',
+          '只剩 9 可以按，而 9 是地雷，這就是抱蛋。不能跳過，也不能搶地。',
           '甲按下 9 就出局，佔的地全部翻回空白。',
           '剩乙和丙繼續玩，改成要連 5 子。'
         ] },
@@ -340,14 +339,14 @@
         example: '例：四人玩有人連成 3 子，上家出局剩三人，接下來要連 4 子。'
       },
       {
-        title: '抱黑蛋：只能踩地雷',
+        title: '抱蛋(爆彈)、玩蛋了',
         lines: [
-          '黑蛋就是黑色地雷。接上家的數字，乘不出任何空格、只乘得出地雷時，就要抱黑蛋。',
-          '抱黑蛋不能跳過，也不能改去搶地，只能按出地雷的數字，然後出局。',
+          '黑蛋就是黑色地雷。接上家的數字，乘不出任何空格、只乘得出地雷時，就要抱蛋。',
+          '抱蛋不能跳過，也不能改去搶地，只能按出地雷的數字，然後出局。',
           '出局的人，佔的地全部翻回空白。還有兩人以上就繼續玩，連線要多一子。',
           '剩下一人時，那個人就是贏家。'
         ],
-        example: '例：上家按 1，1 到 8 都有人佔了，9 是地雷，這時只能按 9，抱黑蛋出局。'
+        example: '例：上家按 1，1 到 8 都有人佔了，9 是地雷，這時只能按 9，抱蛋出局。'
       },
       {
         title: '沒地可佔：搶地',
@@ -465,7 +464,7 @@
     pcThinking: 'The computer is thinking',
     bannerFirst: function (who, mines) { return who + (mines ? ': pick a number to set up the first mine' : ': pick any number to start the chain'); },
     bannerPreview: function (who, d, prod) { return who + (prod ? ': tap ' + d + ' again to play ' + prod : ': tap ' + d + ' again to start with it') + '. Dashed blue tiles are the next player\'s options'; },
-    bannerBomb: function (who) { return who + ': every move hits a mine. Tap one, and you\'re out. Brace for the 💥'; },
+    bannerBomb: function (who) { return who + ': you\'ve stepped on a mine. It\'s about to explode! 💥'; },
     bannerSteal: function (who) { return who + ': no open tiles. Steal one or go back to your own, but not the tile just taken'; },
     bannerPlay: function (who, d, mines) { return who + ': pick a number to multiply by ' + d + (mines ? ' and place a mine' : ' and claim a tile'); },
 
@@ -522,7 +521,7 @@
         'The logo, ebony texture, tiles, animations, sound effects and all four songs were made for this game. No other outside libraries are used.'
       ]],
       ['Version information', [
-        'Version 1.21',
+        'Version 1.22',
         'Authors: 阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
       ]],
       ['Last updated', [
@@ -649,7 +648,7 @@
           'Now 3 players need 4 in a row. B’s line is suddenly exact, and B wins.',
           'If C had 4 in a row too, B and C would both win. Play a tiebreaker if you like.'
         ] },
-        { nav: ['Black ', 'egg'], title: 'Stuck with the black egg', say: [
+        { nav: ['Black ', 'egg'], title: 'Black egg: a mine about to explode', say: [
           'C just picked 1, and A is next. Tiles 1 to 8 are all taken.',
           'Only 9 is left, and it’s a mine. That’s the black egg. No passing, no stealing.',
           'A has to pick 9 and is out. All of A’s tiles open up again.',
@@ -705,7 +704,7 @@
         example: 'Example: with 4 players, someone gets 3 in a row. The player before them is out. Now 3 players are left, and it takes 4 in a row.'
       },
       {
-        title: 'Stuck with the black egg',
+        title: 'Black egg: a mine about to explode',
         lines: [
           'Sometimes every number you could pick lands on a mine, and no open tile is in reach. We call that getting stuck with the black egg.',
           'You can\'t pass, and you can\'t steal a tile instead. You have to hit the mine, and you\'re out.',
@@ -820,7 +819,6 @@
     you: '私',
     pc: '💻',
     pcSay: 'コンピュータ',
-    boomSay: '爆発',
     tag: function (kind, label) { return kind === 'you' ? 'あなた' : kind === 'pc' ? 'コンピュータ' : '【' + label + '】'; },
 
     paletteTitle: function (who) { return who + 'の色を選ぶ'; },
@@ -831,7 +829,7 @@
     pcThinking: 'コンピュータが考えています',
     bannerFirst: function (who, mines) { return who + 'の番です。数字キーを押して' + (mines ? '地雷を置きましょう' : 'しりとりを始めましょう'); },
     bannerPreview: function (who, d, prod) { return who + '：もう一度 ' + d + ' を押すと' + (prod ? ' ' + prod + ' に置きます' : '、この数字で始めます') + '。青い点線は次の人が選べるマスです'; },
-    bannerBomb: function (who) { return who + 'は「黒たまご」。地雷を踏んで脱落です。💥を受けてください'; },
+    bannerBomb: function (who) { return who + 'は地雷を踏みました。まもなく爆発します！💥'; },
     bannerSteal: function (who) { return who + 'はマスを奪うか、自分のマスに戻れます（取られたばかりのマスは除く）'; },
     bannerPlay: function (who, d, mines) { return who + 'の番です。前の人の ' + d + ' に掛ける数字を選んで' + (mines ? '地雷を置きましょう' : 'マスを取りましょう'); },
 
@@ -888,7 +886,7 @@
         'ロゴ、黒檀の木目、マス、アニメーション、効果音、4曲の BGM は、このゲームのために作りました。ほかの外部ライブラリは使っていません。'
       ]],
       ['バージョン情報', [
-        'バージョン：1.21',
+        'バージョン：1.22',
         '作者：阿里爸爸, BambooGo (Ting-Li (Delia), Lin)*'
       ]],
       ['更新日', [
@@ -1015,7 +1013,7 @@
           '3人になり、並べる数は 4 目です。Bさんの列がちょうどになり、その場で勝ちです。',
           'Cさんも 4 目なら、Bさんと一緒に勝ちです。決着をつけるかどうかは自由です。'
         ] },
-        { nav: ['黒', 'たまご'], title: '黒たまご', say: [
+        { nav: ['黒', 'たまご'], title: '黒たまご：地雷を踏んで、まもなく爆発', say: [
           'Cさんが 1 を押しました。次はAさんですが、1 から 8 はもう取られています。',
           '残りは 9 だけで、9 は地雷です。これが黒たまごです。パスも、奪うこともできません。',
           'Aさんは 9 を押して脱落します。Aさんのマスは、すべて空きに戻ります。',
@@ -1071,7 +1069,7 @@
         example: '例：4人のとき、だれかが 3 目並べると前の人が脱落して3人になり、ここからは 4 目並べます。'
       },
       {
-        title: '黒たまご：地雷を踏むしかない',
+        title: '黒たまご：地雷を踏んで、まもなく爆発',
         lines: [
           '黒たまごとは黒い地雷のことです。前の人の数字に何を掛けても空きマスに届かず、地雷にしかならないとき、「黒たまご」になります。',
           'パスはできず、マスを奪うこともできません。地雷になる数字を押して、脱落します。',
